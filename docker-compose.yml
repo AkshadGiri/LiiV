@@ -1,0 +1,33 @@
+# Local infrastructure. Host ports are deliberately non-default so LiiV can run
+# beside other projects that already use 5432 / 6379.
+name: liiv
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: liiv
+      POSTGRES_PASSWORD: liiv
+      POSTGRES_DB: liiv
+    ports: ['127.0.0.1:5442:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U liiv -d liiv']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    # BullMQ requires that Redis never evicts keys.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports: ['127.0.0.1:6389:6379']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:
+  redis-data:

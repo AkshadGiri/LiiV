@@ -1,0 +1,43 @@
+# Database
+
+```mermaid
+erDiagram
+  User ||--o| UserProfile : has
+  User ||--o| UserPreference : has
+  User ||--o{ Activity : owns
+  User ||--o{ Book : owns
+  User |o--o{ AuditLog : "referenced by"
+  ActivitySource ||--o{ Activity : provides
+  Activity ||--o| CodingActivity : detail
+  Activity ||--o| FitnessActivity : detail
+  Activity ||--o| SleepRecord : detail
+  Activity ||--o| ReadingSession : detail
+  Activity ||--o| FocusSession : detail
+  Activity ||--o| ProductivityRecord : detail
+  Book |o--o{ ReadingSession : "read in"
+```
+
+## Activity and its details
+
+Every record is an `Activity` row holding the shared fields, plus one row in a type-specific detail
+table. The timeline and daily totals can then query one indexed table, while details stay typed
+columns instead of JSON.
+
+## Rules
+
+- **Ownership:** every user-owned row has a `user_id`, or reaches one through its activity. Deleting a
+  user cascades to all of it. Audit logs remain with `user_id` cleared, so their metadata must never
+  contain personal data.
+- **Idempotency:** `(user_id, source_id, external_id)` is unique, so importing the same record twice
+  cannot duplicate it. Manual entries have a null `external_id` and are exempt.
+- **Time:** columns are `timestamptz`. A record belongs to the local day of `occurred_at` in the user's
+  timezone. For sleep, `occurred_at` is the wake time.
+- **Simulated data:** records from the `demo` source are flagged through `activity_sources.is_simulated`.
+- **Checks:** the database rejects unnormalized emails, negative quantities, records that end before
+  they start, and sleep quality outside 1 to 5. Prisma cannot express these, so they are written by
+  hand in the initial migration.
+
+## Migrations
+
+Change `prisma/schema.prisma`, then run `npm run db:migrate -- --name describe_change`. Deployments
+run `npm run db:deploy`. Never edit a migration that has been applied elsewhere.

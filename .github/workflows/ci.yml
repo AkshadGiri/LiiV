@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Lint, types, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: liiv, POSTGRES_PASSWORD: liiv, POSTGRES_DB: liiv_test }
+        ports: ['5442:5432']
+        options: --health-cmd "pg_isready -U liiv" --health-interval 2s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6389:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://liiv:liiv@localhost:5442/liiv_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run build:shared
+      - run: npm run test:integration
+      - run: npm run db:seed
+      - name: Migrations match the Prisma schema
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code

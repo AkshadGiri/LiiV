@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Identity ────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  /// Always stored trimmed and lower-cased; enforced by a CHECK constraint.
+  email           String    @unique
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  /// Null for accounts that only sign in through OAuth.
+  passwordHash    String?   @map("password_hash")
+  role            UserRole  @default(USER)
+  /// Demo accounts hold simulated data only and can never connect real providers.
+  isDemo          Boolean   @default(false) @map("is_demo")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile    UserProfile?
+  preference UserPreference?
+  activities Activity[]
+  books      Book[]
+  auditLogs  AuditLog[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  userId      String   @id @map("user_id") @db.Uuid
+  displayName String   @map("display_name")
+  avatarUrl   String?  @map("avatar_url")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserPreference {
+  userId    String   @id @map("user_id") @db.Uuid
+  /// IANA zone used to decide which local day an activity belongs to.
+  timezone  String   @default("UTC")
+  /// Opt-in: nothing is sent to a language model until the user enables it.
+  aiEnabled Boolean  @default(false) @map("ai_enabled")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+/// Security-relevant events. Survives account deletion with the user reference cleared,
+/// so metadata must never contain personal data.
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  metadata  Json     @default("{}")
+  requestId String?  @map("request_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// ─── Activities ──────────────────────────────────────────────────────────────
+
+enum ActivityCategory {
+  CODING
+  FITNESS
+  SLEEP
+  READING
+  PRODUCTIVITY
+}
+
+enum ActivityType {
+  COMMIT
+  PULL_REQUEST
+  ISSUE
+  WORKOUT
+  SLEEP
+  READING_SESSION
+  TASK_COMPLETED
+  FOCUS_SESSION
+  MEETING
+  LEARNING_SESSION
+}
+
+/// Where a record came from. Reference data, populated by the seed script.
+model ActivitySource {
+  id          String  @id
+  name        String
+  isSimulated Boolean @default(false) @map("is_simulated")
+
+  activities Activity[]
+
+  @@map("activity_sources")
+}
+
+/// Common envelope for every normalized record. Type-specific fields live in the
+/// one-to-one detail tables below.
+model Activity {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  sourceId        String           @map("source_id")
+  /// Stable identifier from the source; makes re-imports idempotent.
+  externalId      String?          @map("external_id")
+  category        ActivityCategory
+  type            ActivityType
+  title           String
+  url             String?
+  /// Instant used for ordering and day attribution. For sleep this is the wake time.
+  occurredAt      DateTime         @map("occurred_at") @db.Timestamptz(3)
+  startedAt       DateTime?        @map("started_at") @db.Timestamptz(3)
+  endedAt         DateTime?        @map("ended_at") @db.Timestamptz(3)
+  durationMinutes Int?             @map("duration_minutes")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source       ActivitySource      @relation(fields: [sourceId], references: [id])
+  coding       CodingActivity?
+  fitness      FitnessActivity?
+  sleep        SleepRecord?
+  reading      ReadingSession?
+  focus        FocusSession?
+  productivity ProductivityRecord?
+
+  @@unique([userId, sourceId, externalId])
+  @@index([userId, occurredAt(sort: Desc), id])
+  @@index([userId, category, occurredAt(sort: Desc)])
+  @@map("activities")
+}
+
+model CodingActivity {
+  activityId String  @id @map("activity_id") @db.Uuid
+  repository String
+  /// Commit SHA, or pull request / issue number.
+  reference  String?
+  additions  Int?
+  deletions  Int?
+  state      String?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([repository])
+  @@map("coding_activities")
+}
+
+model FitnessActivity {
+  activityId     String @id @map("activity_id") @db.Uuid
+  workoutType    String @map("workout_type")
+  distanceMeters Int?   @map("distance_meters")
+  calories       Int?
+  avgHeartRate   Int?   @map("avg_heart_rate")
+  steps          Int?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("fitness_activities")
+}
+
+model SleepRecord {
+  activityId   String @id @map("activity_id") @db.Uuid
+  /// 1 (poor) to 5 (excellent).
+  quality      Int?
+  deepMinutes  Int?   @map("deep_minutes")
+  remMinutes   Int?   @map("rem_minutes")
+  awakeMinutes Int?   @map("awake_minutes")
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("sleep_records")
+}
+
+enum BookStatus {
+  PLANNED
+  READING
+  FINISHED
+}
+
+model Book {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  title      String
+  author     String     @default("")
+  totalPages Int?       @map("total_pages")
+  status     BookStatus @default(READING)
+  finishedAt DateTime?  @map("finished_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions ReadingSession[]
+
+  @@unique([userId, title, author])
+  @@map("books")
+}
+
+model ReadingSession {
+  activityId String  @id @map("activity_id") @db.Uuid
+  bookId     String? @map("book_id") @db.Uuid
+  pagesRead  Int     @map("pages_read")
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  book     Book?    @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([bookId])
+  @@map("reading_sessions")
+}
+
+model FocusSession {
+  activityId    String  @id @map("activity_id") @db.Uuid
+  project       String?
+  interruptions Int     @default(0)
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("focus_sessions")
+}
+
+/// Detail for completed tasks, meetings and learning sessions.
+model ProductivityRecord {
+  activityId    String  @id @map("activity_id") @db.Uuid
+  project       String?
+  attendeeCount Int?    @map("attendee_count")
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("productivity_records")
+}

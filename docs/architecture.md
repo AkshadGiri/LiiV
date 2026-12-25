@@ -1,0 +1,33 @@
+# Architecture
+
+This describes what exists now. Planned work is in the README roadmap.
+
+## Request path
+
+1. `nestjs-pino` assigns a request ID. A caller's `x-request-id` is kept only if it matches
+   `[A-Za-z0-9_-]{8,64}`, so callers cannot inject text into logs.
+2. Helmet and CORS headers are applied. Only `WEB_ORIGIN` is allowed.
+3. `ZodValidationPipe` validates input against DTOs built from Zod schemas. The same schemas
+   generate the OpenAPI document.
+4. Controllers handle HTTP only and delegate to services.
+5. `ResponseInterceptor` returns `{ data, meta: { requestId } }`.
+6. `ApiExceptionFilter` returns `{ error: { code, message, requestId, details? } }`.
+   Unexpected errors are logged with their stack and returned as a generic 500.
+
+## Decisions
+
+**Modular monolith.** One deployable API keeps transactions and refactoring simple. Module
+boundaries leave room to split later.
+
+**Shared contracts.** `@liiv/shared` holds the Zod schemas used by both sides, so the web app and
+the API cannot drift apart silently.
+
+**Fail fast on configuration, not on dependencies.** Invalid environment variables stop the
+process. An unreachable database does not: liveness stays green and readiness returns 503, so an
+orchestrator stops routing traffic without restarting a healthy process.
+
+**Logs use an allow-list.** Only the request ID, method, path and status are logged. Headers, bodies
+and query strings never are.
+
+**Pinned major versions.** Prisma 6, NestJS 11 and TypeScript 5.9 are used rather than the newest
+majors, because the NestJS, Zod and OpenAPI packages support this combination together.
