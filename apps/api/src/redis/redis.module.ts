@@ -1,9 +1,9 @@
 import { Global, Inject, Logger, Module, OnModuleDestroy } from '@nestjs/common';
 import { Redis } from 'ioredis';
+import { RateLimitService } from '../common/rate-limit.service';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
-
-export const REDIS = Symbol('REDIS');
+import { REDIS } from './redis.token';
 
 function createRedis(env: Env): Redis {
   const logger = new Logger('Redis');
@@ -18,8 +18,8 @@ function createRedis(env: Env): Redis {
 
 @Global()
 @Module({
-  providers: [{ provide: REDIS, useFactory: createRedis, inject: [ENV] }],
-  exports: [REDIS],
+  providers: [{ provide: REDIS, useFactory: createRedis, inject: [ENV] }, RateLimitService],
+  exports: [REDIS, RateLimitService],
 })
 export class RedisModule implements OnModuleDestroy {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}

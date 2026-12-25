@@ -1,16 +1,15 @@
-import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { createApp } from './create-app';
+import { createApp, type TestApp } from './create-app';
 
 describe('HTTP foundation', () => {
-  let app: NestExpressApplication;
+  let context: TestApp;
 
   beforeAll(async () => {
-    app = await createApp();
+    context = await createApp();
   });
-  afterAll(() => app.close());
+  afterAll(() => context.close());
 
-  const http = () => request(app.getHttpServer());
+  const http = () => request(context.app.getHttpServer());
 
   it('reports liveness in the standard envelope', async () => {
     const res = await http().get('/api/health/live').set('x-request-id', 'test-request-1');
@@ -60,9 +59,11 @@ describe('HTTP foundation', () => {
 
 describe('readiness during an outage', () => {
   it('returns 503 and names the failed dependencies', async () => {
-    const app = await createApp({
-      DATABASE_URL: 'postgresql://liiv:liiv@127.0.0.1:1/none',
-      REDIS_URL: 'redis://127.0.0.1:1/0',
+    const { app, close } = await createApp({
+      env: {
+        DATABASE_URL: 'postgresql://liiv:liiv@127.0.0.1:1/none',
+        REDIS_URL: 'redis://127.0.0.1:1/0',
+      },
     });
     try {
       const res = await request(app.getHttpServer()).get('/api/health/ready');
@@ -73,7 +74,7 @@ describe('readiness during an outage', () => {
       });
       expect((await request(app.getHttpServer()).get('/api/health/live')).status).toBe(200);
     } finally {
-      await app.close();
+      await close();
     }
   });
 });

@@ -21,19 +21,21 @@
     "infra:down": "docker compose stop",
     "build:shared": "npm run build -w @liiv/shared",
     "predev": "npm run build:shared",
-    "dev": "npm run dev -w @liiv/api",
-    "build": "npm run build:shared && npm run build -w @liiv/api",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @liiv/api\" \"npm run dev -w @liiv/web\"",
+    "build": "npm run build:shared && npm run build -w @liiv/api && npm run build -w @liiv/web",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run build:shared && tsc -p prisma/tsconfig.json && npm run typecheck -w @liiv/api",
+    "typecheck": "npm run build:shared && tsc -p prisma/tsconfig.json && tsc -p tests/tsconfig.json && npm run typecheck -w @liiv/api && npm run typecheck -w @liiv/web",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "test:unit": "npm run test:unit -w @liiv/api",
     "test:integration": "npm run test:integration -w @liiv/api",
-    "test": "npm run build:shared && npm run test:unit && npm run test:integration"
+    "test": "npm run build:shared && npm run test:unit && npm run test:web && npm run test:integration",
+    "test:web": "npm run test -w @liiv/web",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
@@ -46,6 +48,9 @@
     "prettier": "^3.10.0",
     "tsx": "^4.23.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.77.0",
+    "@playwright/test": "1.66.1",
+    "concurrently": "^10.1.0",
+    "eslint-config-next": "16.5.3"
   }
 }

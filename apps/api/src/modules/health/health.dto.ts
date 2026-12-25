@@ -1,16 +1,13 @@
-import { apiErrorSchema } from '@liiv/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { envelope } from '../../common/envelope';
 
-const meta = z.object({ requestId: z.string() });
 const dependency = z.enum(['up', 'down']);
 
 export class LivenessResponseDto extends createZodDto(
-  z.object({ data: z.object({ status: z.literal('ok') }), meta }),
+  envelope(z.object({ status: z.literal('ok') })),
 ) {}
 
 export class ReadinessResponseDto extends createZodDto(
-  z.object({ data: z.object({ database: dependency, redis: dependency }), meta }),
+  envelope(z.object({ database: dependency, redis: dependency })),
 ) {}
-
-export class ApiErrorDto extends createZodDto(apiErrorSchema) {}

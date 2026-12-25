@@ -3,6 +3,7 @@ import type { ApiErrorBody, ErrorCode } from '@liiv/shared';
 import type { Request, Response } from 'express';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
+import { RateLimitedException } from './rate-limit.service';
 import { requestIdOf } from './request-id';
 
 const CODE_BY_STATUS: Record<number, ErrorCode> = {
@@ -61,6 +62,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (response.headersSent) {
       response.end();
       return;
+    }
+    if (exception instanceof RateLimitedException) {
+      response.setHeader('retry-after', exception.retryAfterSeconds);
     }
     const body: ApiErrorBody = { error: { ...content, requestId } };
     response.status(status).json(body);

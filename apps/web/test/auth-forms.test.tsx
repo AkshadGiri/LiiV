@@ -1,0 +1,59 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { LoginForm } from '@/features/auth/login-form';
+import { oauthErrorMessage } from '@/features/auth/oauth-errors';
+import { SignupForm } from '@/features/auth/signup-form';
+import { apiError, mockApi, renderApp } from './helpers';
+import { router } from './setup';
+
+describe('LoginForm', () => {
+  it('validates before calling the API', async () => {
+    const fetch = mockApi(200, {});
+    renderApp(<LoginForm />);
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByText('Enter a valid email address')).toBeVisible();
+    expect(screen.getByLabelText('Email')).toBeInvalid();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('shows the API error and stays on the page', async () => {
+    mockApi(401, apiError('UNAUTHENTICATED', 'Incorrect email or password.'));
+    renderApp(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByText('Incorrect email or password.')).toBeVisible();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('explains an unreadable response, such as a proxy error page', async () => {
+    mockApi(502, 'Bad gateway');
+    renderApp(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'x{Enter}');
+    expect(await screen.findByText(/not responding/)).toBeVisible();
+  });
+});
+
+describe('SignupForm', () => {
+  it('sends the browser timezone and opens the overview', async () => {
+    const fetch = mockApi(201, { data: null, meta: { requestId: 'r' } });
+    renderApp(<SignupForm />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Ada');
+    await userEvent.type(screen.getByLabelText('Email'), 'Ada@Example.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'long enough password');
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/overview'));
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toMatchObject({
+      email: 'ada@example.test',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+  });
+});
+
+it('only shows known OAuth errors', () => {
+  expect(oauthErrorMessage('oauth_cancelled')).toBe('Sign-in was cancelled.');
+  expect(oauthErrorMessage('<b>Call us</b>')).toBeNull();
+  expect(oauthErrorMessage(undefined)).toBeNull();
+});

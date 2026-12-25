@@ -1,13 +1,19 @@
 import { DynamicModule, Module } from '@nestjs/common';
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { ApiExceptionFilter } from './common/api-exception.filter';
+import { OriginGuard } from './common/origin.guard';
+import { RateLimitGuard } from './common/rate-limit.guard';
 import { assignRequestId } from './common/request-id';
 import { ResponseInterceptor } from './common/response.interceptor';
 import { ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { DatabaseModule } from './database/database.module';
+import { AccountModule } from './modules/account/account.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuthGuard } from './modules/auth/auth.guard';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { RedisModule } from './redis/redis.module';
 
@@ -35,9 +41,16 @@ export class AppModule {
         }),
         DatabaseModule,
         RedisModule,
+        AuditModule,
+        AuthModule,
+        AccountModule,
         HealthModule,
       ],
       providers: [
+        // Guards run in this order; the last one denies any route not marked @Public().
+        { provide: APP_GUARD, useClass: OriginGuard },
+        { provide: APP_GUARD, useClass: RateLimitGuard },
+        { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_PIPE, useClass: ZodValidationPipe },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

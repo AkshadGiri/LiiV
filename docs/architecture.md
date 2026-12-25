@@ -4,14 +4,19 @@ This describes what exists now. Planned work is in the README roadmap.
 
 ## Request path
 
+The browser only talks to the web app, which proxies `/api` to the API. Cookies therefore stay
+first-party. Server components call the API directly and forward the session cookie.
+
 1. `nestjs-pino` assigns a request ID. A caller's `x-request-id` is kept only if it matches
    `[A-Za-z0-9_-]{8,64}`, so callers cannot inject text into logs.
 2. Helmet and CORS headers are applied. Only `WEB_ORIGIN` is allowed.
-3. `ZodValidationPipe` validates input against DTOs built from Zod schemas. The same schemas
+3. Three global guards run in order: origin check, rate limit, session. A route needs a session unless
+   it is marked `@Public()`, so a forgotten annotation fails closed.
+4. `ZodValidationPipe` validates input against DTOs built from Zod schemas. The same schemas
    generate the OpenAPI document.
-4. Controllers handle HTTP only and delegate to services.
-5. `ResponseInterceptor` returns `{ data, meta: { requestId } }`.
-6. `ApiExceptionFilter` returns `{ error: { code, message, requestId, details? } }`.
+5. Controllers handle HTTP only and delegate to services.
+6. `ResponseInterceptor` returns `{ data, meta: { requestId } }`.
+7. `ApiExceptionFilter` returns `{ error: { code, message, requestId, details? } }`.
    Unexpected errors are logged with their stack and returned as a generic 500.
 
 ## Decisions
@@ -31,3 +36,8 @@ and query strings never are.
 
 **Pinned major versions.** Prisma 6, NestJS 11 and TypeScript 5.9 are used rather than the newest
 majors, because the NestJS, Zod and OpenAPI packages support this combination together.
+
+**Server sessions instead of JWTs.** Sessions are database rows, so logout, password changes and
+"sign out this device" take effect immediately. The cost is one indexed lookup per request.
+
+**Navigation lists only what exists.** Sections are added to the sidebar when they are built.

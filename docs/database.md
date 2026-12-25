@@ -4,6 +4,9 @@
 erDiagram
   User ||--o| UserProfile : has
   User ||--o| UserPreference : has
+  User ||--o{ Session : "signed in with"
+  User ||--o{ OAuthAccount : links
+  User ||--o{ EmailToken : receives
   User ||--o{ Activity : owns
   User ||--o{ Book : owns
   User |o--o{ AuditLog : "referenced by"
@@ -28,6 +31,7 @@ columns instead of JSON.
 - **Ownership:** every user-owned row has a `user_id`, or reaches one through its activity. Deleting a
   user cascades to all of it. Audit logs remain with `user_id` cleared, so their metadata must never
   contain personal data.
+- **Secrets:** passwords are Argon2id hashes. Session and email tokens are stored only as SHA-256 hashes.
 - **Idempotency:** `(user_id, source_id, external_id)` is unique, so importing the same record twice
   cannot duplicate it. Manual entries have a null `external_id` and are exempt.
 - **Time:** columns are `timestamptz`. A record belongs to the local day of `occurred_at` in the user's

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { PrismaService } from '../../database/prisma.service';
-import { REDIS } from '../../redis/redis.module';
+import { REDIS } from '../../redis/redis.token';
 
 export type DependencyStatus = 'up' | 'down';
 export interface Readiness {
