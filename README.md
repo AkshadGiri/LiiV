@@ -6,11 +6,17 @@ LiiV is a personal data platform. It will collect coding, fitness, sleep, readin
 productivity records from separate apps, normalize them into one store you own, and expose
 them through a single API.
 
-> **Status: phase 2 of 8.** You can create an account, sign in and manage it. Recording activity,
-> integrations and the public data API are not built yet. See the [roadmap](#roadmap).
+> **Status: phase 3 of 8.** You can record activity by hand and explore it in dashboards, or open a
+> demo with simulated data. Integrations and the public data API are not built yet. See the [roadmap](#roadmap).
 
 ## What works today
 
+- Dashboards for coding, fitness, sleep, reading and productivity: totals compared with the previous
+  period, trends, breakdowns and streaks, for up to 366 days
+- Activity timeline with search, filters, sorting and pagination
+- Manual entries for workouts, sleep, reading, tasks, focus and learning. They can be deleted, but not
+  edited yet. Coding records and meetings need an integration, which arrives in phase 4
+- Demo mode: a private workspace with clearly labelled simulated data that expires after 24 hours
 - Sign-up, login, email confirmation and password reset
 - Google and GitHub sign-in (each needs its own OAuth credentials)
 - Profile, timezone, theme, password and active-session management
@@ -38,13 +44,13 @@ flowchart LR
 
 Details and reasoning: [architecture](docs/architecture.md) · [database](docs/database.md) · [security](docs/security.md)
 
-| Area    | Choice                                                                          |
-| ------- | ------------------------------------------------------------------------------- |
-| Runtime | Node.js 24 (22.12 or newer), TypeScript 5.9                                     |
-| API     | NestJS 11, Zod 4                                                                |
-| Web     | Next.js 16, React 19, Tailwind CSS 4, Radix UI, TanStack Query, React Hook Form |
-| Data    | PostgreSQL 16, Prisma 6, Redis 7                                                |
-| Tests   | Jest 30, Supertest, Vitest 4, Playwright                                        |
+| Area    | Choice                                                                                    |
+| ------- | ----------------------------------------------------------------------------------------- |
+| Runtime | Node.js 24 (22.12 or newer), TypeScript 5.9                                               |
+| API     | NestJS 11, Zod 4                                                                          |
+| Web     | Next.js 16, React 19, Tailwind CSS 4, Radix UI, TanStack Query, React Hook Form, Recharts |
+| Data    | PostgreSQL 16, Prisma 6, Redis 7                                                          |
+| Tests   | Jest 30, Supertest, Vitest 4, Playwright                                                  |
 
 ## Getting started
 
@@ -120,7 +126,7 @@ docs              Architecture, database and security notes
 
 - [x] **1. Foundation:** monorepo, infrastructure, schema, API core, CI
 - [x] **2. Accounts:** authentication, OAuth sign-in, web app shell, design system
-- [ ] **3. Core product:** activities, analytics, demo mode, dashboards
+- [x] **3. Core product:** activities, analytics, demo mode, dashboards
 - [ ] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
 - [ ] **5. Developer platform:** public API v1, API keys, developer portal
 - [ ] **6. AI insights:** grounded assistant and weekly reports
@@ -131,7 +137,8 @@ docs              Architecture, database and security notes
 
 - **`Invalid environment configuration`**: run `npm run setup:env`, then compare `.env` with `.env.example`.
 - **Readiness returns 503**: the message names the unavailable service. Run `npm run infra:up`.
-- **Port 3000 is taken**: the web app must run on the origin in `WEB_ORIGIN`, or the API rejects its requests.
+- **Port 3000 is taken**: set `WEB_ORIGIN=http://localhost:3100` in `.env`, then run `npm run dev -w @liiv/api` and, in
+  a second terminal, `npm run dev -w @liiv/web -- -p 3100`. The API rejects requests from any other origin.
 - **`database "liiv_test" does not exist`**: the test database is created with the volume. Create it with
   `docker compose exec postgres createdb -U liiv liiv_test`.
 

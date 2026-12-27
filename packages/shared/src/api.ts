@@ -28,8 +28,15 @@ export const apiErrorSchema = z.object({
 });
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
+export const paginationSchema = z.object({
+  page: z.number(),
+  pageSize: z.number(),
+  total: z.number(),
+});
+export type Pagination = z.infer<typeof paginationSchema>;
+
 /** Every 2xx JSON response from the API has this shape. */
 export interface ApiSuccessBody<T> {
   data: T;
-  meta: { requestId: string };
+  meta: { requestId: string; pagination?: Pagination };
 }

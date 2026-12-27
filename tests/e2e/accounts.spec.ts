@@ -27,16 +27,19 @@ async function signup(page: Page): Promise<string> {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome, Ada Lovelace' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   return email;
 }
 
 test('sign up, confirm the email, log out and log back in', async ({ page }) => {
   const email = await signup(page);
+  const resend = page.getByRole('button', { name: 'Resend link' });
+  await expect(resend).toBeVisible();
   await page.goto(await mailedLink(email, 'verify-email'));
   await page.getByRole('button', { name: 'Confirm email' }).click();
   await page.getByRole('link', { name: 'Continue to LiiV' }).click();
-  await expect(page.getByText(`${email} is confirmed.`)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  await expect(resend).toBeHidden();
 
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Log out' }).click();

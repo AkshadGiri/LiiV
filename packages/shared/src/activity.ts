@@ -37,3 +37,143 @@ export const CATEGORY_BY_TYPE: Record<ActivityType, ActivityCategory> = {
   MEETING: 'PRODUCTIVITY',
   LEARNING_SESSION: 'PRODUCTIVITY',
 };
+
+export const CATEGORY_LABELS: Record<ActivityCategory, string> = {
+  CODING: 'Coding',
+  FITNESS: 'Fitness',
+  SLEEP: 'Sleep',
+  READING: 'Reading',
+  PRODUCTIVITY: 'Productivity',
+};
+
+export const TYPE_LABELS: Record<ActivityType, string> = {
+  COMMIT: 'Commit',
+  PULL_REQUEST: 'Pull request',
+  ISSUE: 'Issue',
+  WORKOUT: 'Workout',
+  SLEEP: 'Sleep',
+  READING_SESSION: 'Reading session',
+  TASK_COMPLETED: 'Completed task',
+  FOCUS_SESSION: 'Focus session',
+  MEETING: 'Meeting',
+  LEARNING_SESSION: 'Learning session',
+};
+
+// ─── Manual entries ──────────────────────────────────────────────────────────
+
+const MAX_MINUTES = 24 * 60;
+const label = (max = 200) => z.string().trim().min(1, 'Required').max(max);
+const optionalLabel = z
+  .string()
+  .trim()
+  .max(120)
+  .transform((value) => value || undefined)
+  .optional();
+const minutes = z.number('Enter a number').int().min(1, 'At least 1 minute').max(MAX_MINUTES);
+const amount = (max: number) => z.number('Enter a number').int().min(0).max(max);
+const startedAt = z.iso.datetime({ offset: true });
+
+export const WORKOUT_TYPES = ['run', 'walk', 'cycle', 'swim', 'strength', 'yoga', 'other'] as const;
+
+/** Entries people record by hand. Coding and meetings come from integrations. */
+export const createActivitySchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('WORKOUT'),
+    startedAt,
+    durationMinutes: minutes,
+    workoutType: z.enum(WORKOUT_TYPES),
+    distanceMeters: amount(1_000_000).optional(),
+    calories: amount(20_000).optional(),
+  }),
+  z.object({
+    type: z.literal('SLEEP'),
+    startedAt,
+    durationMinutes: minutes,
+    quality: z.number().int().min(1).max(5).optional(),
+  }),
+  z.object({
+    type: z.literal('READING_SESSION'),
+    startedAt,
+    durationMinutes: minutes.optional(),
+    bookTitle: label(),
+    author: optionalLabel,
+    totalPages: z.number('Enter a number').int().min(1).max(20_000).optional(),
+    pagesRead: amount(5_000),
+    finished: z.boolean().default(false),
+  }),
+  z.object({
+    type: z.literal('TASK_COMPLETED'),
+    startedAt,
+    title: label(),
+    project: optionalLabel,
+  }),
+  z.object({
+    type: z.literal('FOCUS_SESSION'),
+    startedAt,
+    durationMinutes: minutes,
+    title: label(),
+    project: optionalLabel,
+  }),
+  z.object({
+    type: z.literal('LEARNING_SESSION'),
+    startedAt,
+    durationMinutes: minutes,
+    title: label(),
+    project: optionalLabel,
+  }),
+]);
+export type CreateActivityInput = z.infer<typeof createActivitySchema>;
+
+// ─── Reading back ────────────────────────────────────────────────────────────
+
+export const activitySchema = z.object({
+  id: z.string(),
+  type: activityTypeSchema,
+  category: activityCategorySchema,
+  title: z.string(),
+  url: z.string().nullable(),
+  source: z.object({ id: z.string(), name: z.string(), isSimulated: z.boolean() }),
+  occurredAt: z.string(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  durationMinutes: z.number().nullable(),
+  details: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+});
+export type ActivityItem = z.infer<typeof activitySchema>;
+
+const calendarDate = z.iso.date();
+
+/** Query strings: `?category=CODING&category=SLEEP` or `?category=CODING`. */
+const list = <T extends z.ZodType>(item: T) =>
+  z.preprocess(
+    (value) => (value === undefined || Array.isArray(value) ? value : [value]),
+    z.array(item).max(20).optional(),
+  );
+
+export const listActivitiesSchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+    category: list(activityCategorySchema),
+    type: list(activityTypeSchema),
+    search: z.string().trim().max(100).optional(),
+    from: calendarDate.optional(),
+    to: calendarDate.optional(),
+    sort: z.enum(['newest', 'oldest']).default('newest'),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'must not be after "to"',
+    path: ['from'],
+  });
+export type ListActivitiesQuery = z.infer<typeof listActivitiesSchema>;
+
+export const bookSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  author: z.string(),
+  status: z.enum(['PLANNED', 'READING', 'FINISHED']),
+  totalPages: z.number().nullable(),
+  pagesRead: z.number(),
+  lastReadAt: z.string().nullable(),
+});
+export type BookProgress = z.infer<typeof bookSchema>;

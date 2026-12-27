@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AuthCard, linkStyles } from '@/features/auth/auth-card';
+import { DemoButton } from '@/features/auth/demo-button';
 import { OAuthButtons } from '@/features/auth/oauth-buttons';
 import { SignupForm } from '@/features/auth/signup-form';
 import { getAccount, getAuthOptions } from '@/lib/server-api';
@@ -26,6 +27,7 @@ export default async function SignupPage() {
     >
       <OAuthButtons options={options} />
       <SignupForm />
+      <DemoButton />
     </AuthCard>
   );
 }

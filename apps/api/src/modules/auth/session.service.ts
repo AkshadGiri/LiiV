@@ -46,9 +46,12 @@ export class SessionService {
     if (!token) return null;
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
+      include: { user: { select: { demoExpiresAt: true } } },
     });
     const now = Date.now();
     if (!session || session.expiresAt.getTime() <= now) return null;
+    const { demoExpiresAt } = session.user;
+    if (demoExpiresAt && demoExpiresAt.getTime() <= now) return null;
     if (now - session.lastUsedAt.getTime() > TOUCH_INTERVAL_MS) {
       // updateMany: the session may be revoked concurrently.
       await this.prisma.session.updateMany({

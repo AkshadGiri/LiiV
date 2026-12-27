@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { controlStyles, TextField } from '@/components/ui/field';
+import { invalidateActivityData } from '@/features/activity/invalidate';
 import { ACCOUNT_KEY, useAccount } from '@/hooks/use-account';
 import { api, errorMessage } from '@/lib/api';
 
@@ -26,9 +27,11 @@ export function ProfileForm({ timezones }: { timezones: string[] }) {
   const save = useMutation({
     mutationFn: (values: ProfileValues) =>
       api<Account>('/account', { method: 'PATCH', body: values }),
-    onSuccess: (updated) => {
+    onSuccess: async (updated) => {
       queryClient.setQueryData(ACCOUNT_KEY, updated);
       toast.success('Profile saved');
+      // A new timezone moves records to other days.
+      if (updated.timezone !== account.timezone) await invalidateActivityData(queryClient);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -46,7 +49,9 @@ export function ProfileForm({ timezones }: { timezones: string[] }) {
         error={formState.errors.displayName?.message}
         {...register('displayName')}
       />
-      <TextField label="Email" value={account.email} disabled readOnly />
+      {!account.demoExpiresAt && (
+        <TextField label="Email" value={account.email} disabled readOnly />
+      )}
       <div className="space-y-1.5">
         <label htmlFor={timezoneId} className="block font-medium">
           Timezone

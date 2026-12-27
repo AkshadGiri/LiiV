@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Notice } from '@/components/ui/notice';
 import { AuthCard, linkStyles } from '@/features/auth/auth-card';
 import { LoginForm } from '@/features/auth/login-form';
+import { DemoButton } from '@/features/auth/demo-button';
 import { OAuthButtons } from '@/features/auth/oauth-buttons';
 import { oauthErrorMessage } from '@/features/auth/oauth-errors';
 import { getAccount, getAuthOptions } from '@/lib/server-api';
@@ -38,6 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       )}
       <OAuthButtons options={options} />
       <LoginForm />
+      <DemoButton />
     </AuthCard>
   );
 }

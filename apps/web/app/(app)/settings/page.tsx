@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { PageHeader, Section } from '@/components/ui/section';
 import { PasswordSettings } from '@/features/settings/password-settings';
 import { ProfileForm } from '@/features/settings/profile-form';
+import { RealAccountOnly } from '@/features/settings/real-account-only';
 import { SessionList } from '@/features/settings/session-list';
 import { SignInMethods } from '@/features/settings/sign-in-methods';
 import { ThemePicker } from '@/features/settings/theme-picker';
@@ -23,12 +24,14 @@ export default function SettingsPage() {
       <Section title="Appearance" description="Saved in this browser.">
         <ThemePicker />
       </Section>
-      <Section title="Sign-in methods" description="Ways to access this account.">
-        <SignInMethods />
-      </Section>
-      <Section title="Password" description="Changing it signs out your other devices.">
-        <PasswordSettings />
-      </Section>
+      <RealAccountOnly>
+        <Section title="Sign-in methods" description="Ways to access this account.">
+          <SignInMethods />
+        </Section>
+        <Section title="Password" description="Changing it signs out your other devices.">
+          <PasswordSettings />
+        </Section>
+      </RealAccountOnly>
       <Section title="Active sessions" description="Browsers signed in to your account.">
         <SessionList />
       </Section>

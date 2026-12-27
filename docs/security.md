@@ -29,6 +29,11 @@ This covers what is implemented today.
 - Logs contain no headers, bodies, query strings, recipients or links. Audit entries contain no
   personal data.
 
+## Demo mode
+
+- Each demo is a separate user without a password or a usable email address, limited to 10 per hour per IP.
+- An expired demo stops working at once. Its data is deleted when the next demo starts.
+
 ## Known limitations
 
 - Sign-up reports when an email is already registered. This is a usability choice, limited to 10

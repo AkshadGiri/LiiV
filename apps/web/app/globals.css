@@ -19,6 +19,12 @@
   --danger-soft: #fdeceb;
   --warning-soft: #fdf3dc;
   --success: #0b7a34;
+  /* Category hues: validated for color-vision deficiencies in this order. */
+  --coding: #257de0;
+  --fitness: #f47230;
+  --sleep: #00b894;
+  --reading: #f2a600;
+  --productivity: #ee7fac;
 }
 
 .dark {
@@ -38,6 +44,11 @@
   --danger-soft: #351a1c;
   --warning-soft: #33290f;
   --success: #4fcf7f;
+  --coding: #338ced;
+  --fitness: #e76624;
+  --sleep: #00a888;
+  --reading: #d28e05;
+  --productivity: #e24d8b;
 }
 
 @theme inline {

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Account, ChangePasswordInput, UpdateAccountInput } from '@liiv/shared';
 import { PrismaService } from '../../database/prisma.service';
+import { AnalyticsCache } from '../analytics/analytics.cache';
+import { RollupService } from '../analytics/rollup.service';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { type AuthContext, SessionService } from '../auth/session.service';
@@ -12,6 +14,8 @@ export class AccountService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly rollups: RollupService,
+    private readonly cache: AnalyticsCache,
   ) {}
 
   async get(userId: string): Promise<Account> {
@@ -22,6 +26,7 @@ export class AccountService {
     return {
       id: user.id,
       email: user.email,
+      demoExpiresAt: user.demoExpiresAt?.toISOString() ?? null,
       emailVerified: user.emailVerifiedAt !== null,
       hasPassword: user.passwordHash !== null,
       linkedProviders: user.oauthAccounts.map(({ provider }) =>
@@ -35,13 +40,23 @@ export class AccountService {
   }
 
   async update(userId: string, { displayName, timezone }: UpdateAccountInput): Promise<Account> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        profile: displayName ? { update: { displayName } } : undefined,
-        preference: timezone ? { update: { timezone } } : undefined,
+    await this.prisma.$transaction(
+      async (tx) => {
+        await this.rollups.lock(tx, userId);
+        const current = await tx.userPreference.findUniqueOrThrow({ where: { userId } });
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            profile: displayName ? { update: { displayName } } : undefined,
+            preference: timezone ? { update: { timezone } } : undefined,
+          },
+        });
+        // A new timezone can move any record to a neighbouring day.
+        if (timezone && timezone !== current.timezone) await this.rollups.rebuildAll(tx, userId);
       },
-    });
+      { timeout: 30_000 },
+    );
+    if (timezone) await this.cache.invalidate(userId);
     await this.audit.record(userId, 'account.updated');
     return this.get(userId);
   }

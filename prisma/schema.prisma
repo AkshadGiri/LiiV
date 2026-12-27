@@ -24,6 +24,8 @@ model User {
   role            UserRole  @default(USER)
   /// Demo accounts hold simulated data only and can never connect real providers.
   isDemo          Boolean   @default(false) @map("is_demo")
+  /// When a demo workspace is deleted. Null for real accounts.
+  demoExpiresAt   DateTime? @map("demo_expires_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -35,7 +37,9 @@ model User {
   sessions      Session[]
   oauthAccounts OAuthAccount[]
   emailTokens   EmailToken[]
+  dailyMetrics  DailyMetric[]
 
+  @@index([demoExpiresAt])
   @@map("users")
 }
 
@@ -206,6 +210,26 @@ model Activity {
   @@index([userId, occurredAt(sort: Desc), id])
   @@index([userId, category, occurredAt(sort: Desc)])
   @@map("activities")
+}
+
+/// Per-day totals derived from activities, so dashboards never scan raw history. Rebuilt in the
+/// same transaction as the activities they summarize.
+model DailyMetric {
+  userId   String           @map("user_id") @db.Uuid
+  /// Local calendar day in the user's timezone.
+  day      DateTime         @db.Date
+  category ActivityCategory
+  count    Int
+  minutes  Int
+  /// CODING: commits. FITNESS: metres. SLEEP: sum of quality. READING: pages.
+  /// PRODUCTIVITY: completed tasks.
+  quantity Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, category, day])
+  @@index([userId, day])
+  @@map("daily_metrics")
 }
 
 model CodingActivity {

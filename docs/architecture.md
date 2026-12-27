@@ -40,4 +40,17 @@ majors, because the NestJS, Zod and OpenAPI packages support this combination to
 **Server sessions instead of JWTs.** Sessions are database rows, so logout, password changes and
 "sign out this device" take effect immediately. The cost is one indexed lookup per request.
 
+**Analytics read a rollup.** `daily_metrics` holds one row per user, category and local day. It is
+rebuilt for the affected days in the same transaction as each write, under a per-user lock, so
+dashboards never disagree with the records. Changing the timezone rebuilds all of a user's days.
+
+**Cached results are versioned.** Analytics responses are cached in Redis under a per-user version.
+A write replaces the version after it commits, so old results are never read again.
+
+**Missing is not zero.** A statistic without data is `null` and shows as a dash. Averages, such as
+sleep, count only days with records.
+
+**Demo workspaces are separate users.** Each visitor gets their own temporary account, so simulated
+records can never mix with real ones and no demo-specific paths exist in the queries.
+
 **Navigation lists only what exists.** Sections are added to the sidebar when they are built.

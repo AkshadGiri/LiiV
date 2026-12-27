@@ -8,6 +8,7 @@ erDiagram
   User ||--o{ OAuthAccount : links
   User ||--o{ EmailToken : receives
   User ||--o{ Activity : owns
+  User ||--o{ DailyMetric : "summarized in"
   User ||--o{ Book : owns
   User |o--o{ AuditLog : "referenced by"
   ActivitySource ||--o{ Activity : provides
@@ -26,6 +27,11 @@ Every record is an `Activity` row holding the shared fields, plus one row in a t
 table. The timeline and daily totals can then query one indexed table, while details stay typed
 columns instead of JSON.
 
+## Daily metrics
+
+`daily_metrics` is derived data, keyed by user, category and local day. It can always be rebuilt from
+`activities`, and nothing else may write to it.
+
 ## Rules
 
 - **Ownership:** every user-owned row has a `user_id`, or reaches one through its activity. Deleting a
@@ -37,6 +43,7 @@ columns instead of JSON.
 - **Time:** columns are `timestamptz`. A record belongs to the local day of `occurred_at` in the user's
   timezone. For sleep, `occurred_at` is the wake time.
 - **Simulated data:** records from the `demo` source are flagged through `activity_sources.is_simulated`.
+  A check constraint requires every demo user, and no other, to have an expiry time.
 - **Checks:** the database rejects unnormalized emails, negative quantities, records that end before
   they start, and sleep quality outside 1 to 5. Prisma cannot express these, so they are written by
   hand in the initial migration.

@@ -11,9 +11,12 @@ import { ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { DatabaseModule } from './database/database.module';
 import { AccountModule } from './modules/account/account.module';
+import { ActivitiesModule } from './modules/activities/activities.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { DemoModule } from './modules/demo/demo.module';
 import { HealthModule } from './modules/health/health.module';
 import { RedisModule } from './redis/redis.module';
 
@@ -44,6 +47,9 @@ export class AppModule {
         AuditModule,
         AuthModule,
         AccountModule,
+        AnalyticsModule,
+        ActivitiesModule,
+        DemoModule,
         HealthModule,
       ],
       providers: [

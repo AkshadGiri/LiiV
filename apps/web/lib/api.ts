@@ -1,4 +1,9 @@
-import { apiErrorSchema, type ApiErrorBody, type ApiSuccessBody } from '@liiv/shared';
+import {
+  apiErrorSchema,
+  type ApiErrorBody,
+  type ApiSuccessBody,
+  type Pagination,
+} from '@liiv/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -10,10 +15,10 @@ export class ApiError extends Error {
   }
 }
 
-/** Unwraps the API envelope, or throws an ApiError with a message that is safe to display. */
-export async function readResponse<T>(response: Response): Promise<T> {
+/** Returns the API envelope, or throws an ApiError with a message that is safe to display. */
+async function readEnvelope<T>(response: Response): Promise<ApiSuccessBody<T>> {
   const body: unknown = await response.json().catch(() => null);
-  if (response.ok) return (body as ApiSuccessBody<T>).data;
+  if (response.ok) return body as ApiSuccessBody<T>;
   const parsed = apiErrorSchema.safeParse(body);
   if (!parsed.success) {
     throw new ApiError(response.status, 'LiiV is not responding. Please try again.');
@@ -21,13 +26,18 @@ export async function readResponse<T>(response: Response): Promise<T> {
   throw new ApiError(response.status, parsed.data.error.message, parsed.data.error);
 }
 
-export async function api<T = null>(
-  path: string,
-  { method = 'GET', body }: { method?: string; body?: unknown } = {},
-): Promise<T> {
-  let response: Response;
+export async function readResponse<T>(response: Response): Promise<T> {
+  return (await readEnvelope<T>(response)).data;
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+}
+
+async function send(path: string, { method = 'GET', body }: RequestOptions): Promise<Response> {
   try {
-    response = await fetch(`/api${path}`, {
+    return await fetch(`/api${path}`, {
       method,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -35,7 +45,20 @@ export async function api<T = null>(
   } catch {
     throw new ApiError(0, 'Could not reach LiiV. Check your connection.');
   }
-  return readResponse<T>(response);
+}
+
+export async function api<T = null>(path: string, options: RequestOptions = {}): Promise<T> {
+  return readResponse<T>(await send(path, options));
+}
+
+export interface PageOf<T> {
+  items: T[];
+  pagination: Pagination;
+}
+
+export async function apiPage<T>(path: string): Promise<PageOf<T>> {
+  const { data, meta } = await readEnvelope<T[]>(await send(path, {}));
+  return { items: data, pagination: meta.pagination ?? { page: 1, pageSize: 0, total: 0 } };
 }
 
 export function errorMessage(error: unknown): string {

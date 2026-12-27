@@ -9,6 +9,7 @@ export const account: Account = {
   id: '1',
   email: 'ada@example.test',
   emailVerified: true,
+  demoExpiresAt: null,
   hasPassword: true,
   linkedProviders: [],
   displayName: 'Ada',
@@ -33,6 +34,18 @@ export function mockApi(status: number, body: unknown) {
   const mock = vi.fn<typeof fetch>(() =>
     Promise.resolve(new Response(JSON.stringify(body), { status })),
   );
+  vi.stubGlobal('fetch', mock);
+  return mock;
+}
+
+/** Answers by the first matching path prefix, without the leading `/api`. */
+export function mockRoutes(routes: Record<string, unknown>) {
+  const mock = vi.fn<typeof fetch>((input) => {
+    const path = (input as string).replace(/^\/api/, '');
+    const match = Object.keys(routes).find((prefix) => path.startsWith(prefix));
+    if (!match) throw new Error(`Unexpected request: ${path}`);
+    return Promise.resolve(new Response(JSON.stringify(routes[match]), { status: 200 }));
+  });
   vi.stubGlobal('fetch', mock);
   return mock;
 }

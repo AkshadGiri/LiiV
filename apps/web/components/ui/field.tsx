@@ -46,3 +46,31 @@ export function TextField({
     </div>
   );
 }
+
+export function SelectField({
+  label,
+  error,
+  className,
+  ...props
+}: Omit<FieldProps, 'hint'> & ComponentProps<'select'>) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      <select
+        id={id}
+        className={cn(controlStyles, className)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...props}
+      />
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,20 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { OverviewContent } from '@/features/overview/overview-content';
 import { PasswordSettings } from '@/features/settings/password-settings';
 import { SessionList } from '@/features/settings/session-list';
 import { describeUserAgent } from '@/lib/format';
 import { apiError, mockApi, renderApp } from './helpers';
-
-describe('OverviewContent', () => {
-  it('asks to confirm the email only when needed', () => {
-    const { unmount } = renderApp(<OverviewContent />);
-    expect(screen.queryByRole('button', { name: 'Resend link' })).toBeNull();
-    unmount();
-    renderApp(<OverviewContent />, { emailVerified: false });
-    expect(screen.getByRole('button', { name: 'Resend link' })).toBeVisible();
-  });
-});
 
 describe('PasswordSettings', () => {
   it('offers an email link to accounts without a password', () => {

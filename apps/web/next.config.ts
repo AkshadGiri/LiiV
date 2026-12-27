@@ -8,6 +8,9 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Keeps `next dev` from writing AGENTS.md into the repository.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   turbopack: { root: resolve(process.cwd(), '../..') },
   // The browser only talks to this origin, so session cookies stay first-party.
   // The destination is fixed at build time.

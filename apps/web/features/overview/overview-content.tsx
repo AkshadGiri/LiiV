@@ -1,59 +1,153 @@
 'use client';
 
-import { Circle, CircleCheck } from 'lucide-react';
+import { ACTIVITY_CATEGORIES, type ActivityItem, type Overview } from '@liiv/shared';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { ActivityChart } from '@/components/charts/activity-chart';
+import { EmptyState, LoadError, Panel } from '@/components/ui/panel';
 import { PageHeader } from '@/components/ui/section';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatCell, StatFromApi, StatGrid } from '@/components/ui/stat-grid';
+import { ActivityRow } from '@/features/activity/activity-row';
+import { AddActivityButton } from '@/features/activity/add-activity-dialog';
+import { useOverview } from '@/features/analytics/queries';
+import { RangePicker } from '@/features/range/range-picker';
+import { useDateRange } from '@/features/range/use-date-range';
 import { useAccount } from '@/hooks/use-account';
+import { apiPage, errorMessage } from '@/lib/api';
+import { CATEGORIES } from '@/lib/categories';
+import { formatNumber } from '@/lib/format';
+import { describeChange, STATS } from '@/lib/stats';
+import { cn } from '@/lib/utils';
 import { VerifyEmailNotice } from './verify-email-notice';
-
-function Step({ done, title, children }: { done: boolean; title: string; children: ReactNode }) {
-  const Icon = done ? CircleCheck : Circle;
-  return (
-    <li className="flex gap-3 border-t px-4 py-3.5 first:border-t-0">
-      <Icon
-        className={
-          done ? 'mt-0.5 size-4 shrink-0 text-success' : 'mt-0.5 size-4 shrink-0 text-muted'
-        }
-        aria-label={done ? 'Done' : 'To do'}
-      />
-      <div>
-        <p className="font-medium">{title}</p>
-        <p className="mt-0.5 text-muted">{children}</p>
-      </div>
-    </li>
-  );
-}
 
 export function OverviewContent() {
   const { data: account } = useAccount();
+  const { range } = useDateRange();
+  const overview = useOverview(range);
+
   return (
     <>
       <PageHeader
-        title={`Welcome, ${account.displayName}`}
-        description="Your vault is ready. Finish these steps so your data lands in the right place."
+        title="Overview"
+        description="How your days add up."
+        actions={
+          <div className="flex flex-wrap items-start gap-2">
+            <RangePicker />
+            <AddActivityButton />
+          </div>
+        }
       />
       {!account.emailVerified && <VerifyEmailNotice email={account.email} />}
-      <ul className="rounded-lg border bg-surface">
-        <Step done={account.emailVerified} title="Confirm your email">
-          {account.emailVerified
-            ? `${account.email} is confirmed.`
-            : `Open the link we sent to ${account.email}.`}
-        </Step>
-        <Step done={account.timezone !== 'UTC'} title="Set your timezone">
-          Days are counted in {account.timezone}.{' '}
-          <Link href="/settings" className="text-accent underline underline-offset-4">
-            Change timezone
-          </Link>
-        </Step>
-      </ul>
-      <section className="mt-6 rounded-lg border border-dashed px-6 py-12 text-center">
-        <h2 className="font-semibold">No activity yet</h2>
-        <p className="mx-auto mt-1 max-w-md text-muted">
-          Recording and importing activity is not available in this version of LiiV. It will appear
-          here once it is.
-        </p>
-      </section>
+      <div
+        className={cn('space-y-6 transition-opacity', overview.isPlaceholderData && 'opacity-60')}
+      >
+        {overview.isPending ? (
+          <>
+            <Skeleton className="h-28" />
+            <Skeleton className="h-80" />
+          </>
+        ) : overview.isError ? (
+          <LoadError
+            message={errorMessage(overview.error)}
+            onRetry={() => void overview.refetch()}
+          />
+        ) : overview.data.totalActivities.value === 0 ? (
+          <EmptyState title="Nothing recorded in this period">
+            Add an entry, or choose a longer period. Automatic imports are not available in this
+            version of LiiV.
+          </EmptyState>
+        ) : (
+          <OverviewCharts data={overview.data} />
+        )}
+        <RecentActivity timezone={account.timezone} />
+      </div>
     </>
+  );
+}
+
+function OverviewCharts({ data }: { data: Overview }) {
+  const { totalActivities, consistency } = data;
+  const change = describeChange(totalActivities.value, totalActivities.previous);
+  const days = (count: number) => `${formatNumber(count)} ${count === 1 ? 'day' : 'days'}`;
+  return (
+    <>
+      <StatGrid className="sm:grid-cols-3 lg:grid-cols-5">
+        {ACTIVITY_CATEGORIES.map((category, index) => {
+          const stat = data.highlights[index];
+          const { href, color, icon: Icon } = CATEGORIES[category];
+          return (
+            stat && (
+              <StatFromApi
+                key={category}
+                stat={stat}
+                label={
+                  <Link href={href} className="flex items-center gap-2 hover:text-foreground">
+                    <Icon className="size-4" style={{ color }} aria-hidden />
+                    {STATS[stat.key].label}
+                  </Link>
+                }
+              />
+            )
+          );
+        })}
+      </StatGrid>
+      <Panel title="Records per day">
+        <ActivityChart daily={data.daily} />
+      </Panel>
+      <StatGrid className="lg:grid-cols-4">
+        <StatCell
+          label="Total records"
+          value={formatNumber(totalActivities.value)}
+          note={change ? `${change} vs previous period` : 'No earlier data to compare'}
+        />
+        <StatCell
+          label="Active days"
+          value={formatNumber(consistency.activeDays)}
+          note={`of ${days(consistency.totalDays)}`}
+        />
+        <StatCell
+          label="Current streak"
+          value={days(consistency.currentStreak)}
+          note="Up to today, from any date"
+        />
+        <StatCell
+          label="Longest streak"
+          value={days(consistency.longestStreak)}
+          note="In this period"
+        />
+      </StatGrid>
+    </>
+  );
+}
+
+function RecentActivity({ timezone }: { timezone: string }) {
+  const recent = useQuery({
+    queryKey: ['activities', 'recent'],
+    queryFn: () => apiPage<ActivityItem>('/activities?pageSize=8'),
+  });
+  return (
+    <Panel
+      title="Recent activity"
+      action={
+        <Link href="/activity" className="text-xs text-accent hover:underline">
+          View all
+        </Link>
+      }
+    >
+      {recent.isPending ? (
+        <Skeleton className="h-40" />
+      ) : recent.isError ? (
+        <LoadError message={errorMessage(recent.error)} onRetry={() => void recent.refetch()} />
+      ) : recent.data.items.length === 0 ? (
+        <p className="text-muted">Your latest records will appear here.</p>
+      ) : (
+        <ul className="divide-y">
+          {recent.data.items.map((activity) => (
+            <ActivityRow key={activity.id} activity={activity} timezone={timezone} showDate />
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }

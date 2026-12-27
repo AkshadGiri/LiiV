@@ -48,6 +48,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
+export const startDemoSchema = z.object({ timezone: timezoneSchema.optional() });
+
 const emailTokenSchema = z.string().min(20).max(128);
 export const resetPasswordSchema = z.object({
   token: emailTokenSchema,
@@ -77,6 +79,8 @@ export const accountSchema = z.object({
   id: z.string(),
   email: z.string(),
   emailVerified: z.boolean(),
+  /** Set for demo workspaces, which hold simulated data and delete themselves. */
+  demoExpiresAt: z.string().nullable(),
   hasPassword: z.boolean(),
   linkedProviders: z.array(oauthProviderSchema),
   displayName: z.string(),
