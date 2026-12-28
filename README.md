@@ -2,20 +2,25 @@
 
 **Life Intelligence & Integration Vault**: _Your Entire Life. One Intelligent API._
 
-LiiV is a personal data platform. It will collect coding, fitness, sleep, reading and
-productivity records from separate apps, normalize them into one store you own, and expose
-them through a single API.
+LiiV is a personal data platform. It collects coding, fitness, sleep, reading and productivity
+records from separate sources and normalizes them into one store you own. A public API over that
+store is planned.
 
-> **Status: phase 3 of 8.** You can record activity by hand and explore it in dashboards, or open a
-> demo with simulated data. Integrations and the public data API are not built yet. See the [roadmap](#roadmap).
+> **Status: phase 4 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
+> activity by hand and explore it all in dashboards. The public data API is not built yet. See the [roadmap](#roadmap).
 
 ## What works today
 
+- GitHub (commits, pull requests, issues) and Google Calendar (meetings, focus time): encrypted
+  credentials, a sync every six hours or on demand, history and clear errors. Automated tests use
+  stand-in servers
+- CSV import for workouts, sleep and reading, with a report per row, duplicate detection and undo
+- Background jobs with retries, exponential backoff and rate-limit handling
 - Dashboards for coding, fitness, sleep, reading and productivity: totals compared with the previous
   period, trends, breakdowns and streaks, for up to 366 days
 - Activity timeline with search, filters, sorting and pagination
 - Manual entries for workouts, sleep, reading, tasks, focus and learning. They can be deleted, but not
-  edited yet. Coding records and meetings need an integration, which arrives in phase 4
+  edited yet
 - Demo mode: a private workspace with clearly labelled simulated data that expires after 24 hours
 - Sign-up, login, email confirmation and password reset
 - Google and GitHub sign-in (each needs its own OAuth credentials)
@@ -35,21 +40,23 @@ flowchart LR
   Browser --> Web[Next.js web app]
   Web -- "/api proxy" --> API[NestJS API]
   API --> PG[(PostgreSQL)]
-  API --> Redis[(Redis)]
+  API -- "cache, limits" --> Redis[(Redis)]
   API --> SMTP[SMTP server]
-  API --> OAuth[Google / GitHub OAuth]
+  API <-- "BullMQ jobs" --> Redis
+  API --> Providers[Google / GitHub]
   Shared["@liiv/shared<br/>Zod contracts"] -.-> API
   Shared -.-> Web
 ```
 
-Details and reasoning: [architecture](docs/architecture.md) · [database](docs/database.md) · [security](docs/security.md)
+Details and reasoning: [architecture](docs/architecture.md) · [integrations](docs/integrations.md) ·
+[database](docs/database.md) · [security](docs/security.md)
 
 | Area    | Choice                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------- |
 | Runtime | Node.js 24 (22.12 or newer), TypeScript 5.9                                               |
 | API     | NestJS 11, Zod 4                                                                          |
 | Web     | Next.js 16, React 19, Tailwind CSS 4, Radix UI, TanStack Query, React Hook Form, Recharts |
-| Data    | PostgreSQL 16, Prisma 6, Redis 7                                                          |
+| Data    | PostgreSQL 16, Prisma 6, Redis 7, BullMQ 6                                                |
 | Tests   | Jest 30, Supertest, Vitest 4, Playwright                                                  |
 
 ## Getting started
@@ -58,7 +65,7 @@ You need Node.js 22.12+, npm, and Docker with Compose.
 
 ```bash
 npm install
-npm run setup:env     # creates .env from .env.example, never overwrites
+npm run setup:env     # creates .env, or adds a missing ENCRYPTION_KEY
 npm run infra:up      # PostgreSQL 5442, Redis 6389, Mailpit 1035/8035
 npm run db:generate
 npm run db:deploy
@@ -73,28 +80,39 @@ npm run dev
 
 ### Environment variables
 
-| Variable                                   | Purpose                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------ |
-| `DATABASE_URL`, `REDIS_URL`                | Connection strings (required)                                            |
-| `WEB_ORIGIN`                               | The one browser origin allowed by CORS (required)                        |
-| `API_PORT`                                 | API port, default `4000`                                                 |
-| `TRUST_PROXY_HOPS`                         | Trusted proxies in front of the API: `1` behind the web app, default `0` |
-| `LOG_LEVEL`                                | Pino log level, default `info`                                           |
-| `SMTP_URL`, `MAIL_FROM`                    | Outgoing mail. Without `SMTP_URL`, no mail is sent                       |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in                                                    |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enable GitHub sign-in                                                    |
-| `API_INTERNAL_URL`                         | Where the web server reaches the API. Read at build time for the proxy   |
+| Variable                                   | Purpose                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`, `REDIS_URL`                | Connection strings (required)                                                 |
+| `WEB_ORIGIN`                               | The one browser origin allowed by CORS (required)                             |
+| `API_PORT`                                 | API port, default `4000`                                                      |
+| `TRUST_PROXY_HOPS`                         | Trusted proxies in front of the API: `1` behind the web app, default `0`      |
+| `LOG_LEVEL`                                | Pino log level, default `info`                                                |
+| `SMTP_URL`, `MAIL_FROM`                    | Outgoing mail. Without `SMTP_URL`, no mail is sent                            |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in and Google Calendar                                     |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enable GitHub sign-in and the GitHub integration                              |
+| `ENCRYPTION_KEY`                           | Encrypts provider tokens: 32 bytes in base64. Integrations are off without it |
+| `RUN_WORKERS`                              | `false` stops this API process from running background jobs, default `true`   |
+| `QUEUE_PREFIX`                             | Redis key prefix for jobs. Change it only if installations share a Redis      |
+| `API_INTERNAL_URL`                         | Where the web server reaches the API. Read at build time for the proxy        |
 
-### Google and GitHub sign-in
+### Google and GitHub
 
-The buttons appear once credentials are set and the API is restarted.
+The same credentials serve sign-in and the integrations. Both appear once the credentials are set and
+the API is restarted.
 
 1. **Google:** create an OAuth client of type "Web application" in the
-   [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect URI
-   `http://localhost:3000/api/auth/oauth/google/callback`.
-2. **GitHub:** create an [OAuth app](https://github.com/settings/developers) with the callback URL
-   `http://localhost:3000/api/auth/oauth/github/callback`.
+   [Google Cloud console](https://console.cloud.google.com/apis/credentials) with these redirect URIs:
+   `http://localhost:3000/api/auth/oauth/google/callback` and
+   `http://localhost:3000/api/integrations/google_calendar/callback`. Then enable the
+   [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) in the
+   same project.
+2. **GitHub:** create an [OAuth app](https://github.com/settings/developers) with these callback URLs (use
+   **Add callback URL** for the second one). GitHub compares them exactly:
+   `http://localhost:3000/api/auth/oauth/github/callback` and
+   `http://localhost:3000/api/integrations/github/callback`.
 3. Put the client IDs and secrets in `.env`.
+
+What each integration reads, the CSV formats and the limits are in [integrations](docs/integrations.md).
 
 ## Commands
 
@@ -119,7 +137,7 @@ packages/shared   Zod schemas and types shared by API and clients
 packages/config   Base TypeScript configuration
 prisma            Schema, migrations, seed
 tests/e2e         Playwright browser tests
-docs              Architecture, database and security notes
+docs              Architecture, integrations, database and security notes
 ```
 
 ## Roadmap
@@ -127,7 +145,7 @@ docs              Architecture, database and security notes
 - [x] **1. Foundation:** monorepo, infrastructure, schema, API core, CI
 - [x] **2. Accounts:** authentication, OAuth sign-in, web app shell, design system
 - [x] **3. Core product:** activities, analytics, demo mode, dashboards
-- [ ] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
+- [x] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
 - [ ] **5. Developer platform:** public API v1, API keys, developer portal
 - [ ] **6. AI insights:** grounded assistant and weekly reports
 - [ ] **7. Ownership:** export, deletion, privacy controls, webhooks, custom dashboards
@@ -137,6 +155,10 @@ docs              Architecture, database and security notes
 
 - **`Invalid environment configuration`**: run `npm run setup:env`, then compare `.env` with `.env.example`.
 - **Readiness returns 503**: the message names the unavailable service. Run `npm run infra:up`.
+- **The first requests after a start are slow on Windows**: use `127.0.0.1` instead of `localhost` in
+  `DATABASE_URL` and `REDIS_URL`.
+- **An integration says "Not set up"**: set its client ID and secret and `ENCRYPTION_KEY` (run
+  `npm run setup:env`), then restart the API.
 - **Port 3000 is taken**: set `WEB_ORIGIN=http://localhost:3100` in `.env`, then run `npm run dev -w @liiv/api` and, in
   a second terminal, `npm run dev -w @liiv/web -- -p 3100`. The API rejects requests from any other origin.
 - **`database "liiv_test" does not exist`**: the test database is created with the volume. Create it with

@@ -33,15 +33,22 @@ export async function readResponse<T>(response: Response): Promise<T> {
 interface RequestOptions {
   method?: string;
   body?: unknown;
+  /** Sent unchanged, instead of a JSON body. */
+  csv?: Blob;
 }
 
-async function send(path: string, { method = 'GET', body }: RequestOptions): Promise<Response> {
+async function send(
+  path: string,
+  { method = 'GET', body, csv }: RequestOptions,
+): Promise<Response> {
+  const content = csv
+    ? { headers: { 'content-type': 'text/csv' }, body: csv }
+    : body !== undefined && {
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      };
   try {
-    return await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    return await fetch(`/api${path}`, { method, ...content });
   } catch {
     throw new ApiError(0, 'Could not reach LiiV. Check your connection.');
   }

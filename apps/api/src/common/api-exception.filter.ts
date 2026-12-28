@@ -39,6 +39,13 @@ export function describeException(exception: unknown): { status: number; content
     const code = CODE_BY_STATUS[status] ?? (status < 500 ? 'BAD_REQUEST' : 'INTERNAL_ERROR');
     return { status, content: { code, message: exception.message } };
   }
+  // Express reports an oversized body with its own error class.
+  if (exception instanceof Error && 'status' in exception && exception.status === 413) {
+    return {
+      status: 413,
+      content: { code: 'PAYLOAD_TOO_LARGE', message: 'The upload is too large.' },
+    };
+  }
   return {
     status: 500,
     content: { code: 'INTERNAL_ERROR', message: 'Something went wrong on our side.' },

@@ -10,6 +10,7 @@ import { ResponseInterceptor } from './common/response.interceptor';
 import { ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { DatabaseModule } from './database/database.module';
+import { JobsModule } from './jobs/jobs.module';
 import { AccountModule } from './modules/account/account.module';
 import { ActivitiesModule } from './modules/activities/activities.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
@@ -18,6 +19,9 @@ import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { HealthModule } from './modules/health/health.module';
+import { ImportsModule } from './modules/imports/imports.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { RedisModule } from './redis/redis.module';
 
 @Module({})
@@ -44,12 +48,16 @@ export class AppModule {
         }),
         DatabaseModule,
         RedisModule,
+        JobsModule,
         AuditModule,
         AuthModule,
         AccountModule,
         AnalyticsModule,
         ActivitiesModule,
         DemoModule,
+        IntegrationsModule,
+        ImportsModule,
+        MaintenanceModule,
         HealthModule,
       ],
       providers: [

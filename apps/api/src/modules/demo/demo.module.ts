@@ -8,5 +8,6 @@ import { DemoService } from './demo.service';
   imports: [AnalyticsModule, AuthModule],
   controllers: [DemoController],
   providers: [DemoService],
+  exports: [DemoService],
 })
 export class DemoModule {}

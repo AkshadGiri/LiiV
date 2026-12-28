@@ -27,7 +27,7 @@ export const CATEGORY_CONFIG: Record<ActivityCategory, CategoryConfig> = {
     description: 'Commits, pull requests and issues.',
     metrics: [total('Commits', 'quantity', formatNumber)],
     breakdown: { title: 'Commits by repository', format: formatNumber },
-    empty: 'Coding activity comes from connected accounts, which this version does not have yet.',
+    empty: 'Coding activity comes from GitHub. Connect it on the Integrations page.',
   },
   FITNESS: {
     description: 'Workouts, time and distance.',

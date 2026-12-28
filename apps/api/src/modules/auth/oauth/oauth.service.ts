@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   type AuthOptions,
@@ -8,27 +7,25 @@ import {
   type OAuthProviderId,
 } from '@liiv/shared';
 import type { OAuthProvider } from '@prisma/client';
-import type { Redis } from 'ioredis';
-import { z } from 'zod';
-import { createToken, hashToken } from '../../../common/tokens';
 import { ENV } from '../../../config/config.module';
 import type { Env } from '../../../config/env';
 import { PrismaService } from '../../../database/prisma.service';
-import { REDIS } from '../../../redis/redis.token';
 import { AuditService } from '../../audit/audit.service';
 import {
   exchangeCode,
   fetchProfile,
   OAUTH_ENDPOINTS,
   OAUTH_SCOPES,
+  type OAuthClient,
+  oauthClient,
   type OAuthEndpoints,
   type OAuthProfile,
 } from './oauth.providers';
-
-export const OAUTH_STATE_TTL_SECONDS = 600;
+import { OAuthStateService } from './oauth-state.service';
 
 const DB_PROVIDER: Record<OAuthProviderId, OAuthProvider> = { google: 'GOOGLE', github: 'GITHUB' };
-const pendingSchema = z.object({ provider: z.enum(['google', 'github']), verifier: z.string() });
+
+const purposeOf = (provider: OAuthProviderId) => `login:${provider}`;
 
 /** An expected failure that the login page explains to the user. */
 export class OAuthFlowError extends Error {
@@ -43,8 +40,8 @@ export class OAuthService {
 
   constructor(
     @Inject(ENV) private readonly env: Env,
-    @Inject(REDIS) private readonly redis: Redis,
     @Inject(OAUTH_ENDPOINTS) private readonly endpoints: Record<OAuthProviderId, OAuthEndpoints>,
+    private readonly states: OAuthStateService,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
@@ -60,14 +57,7 @@ export class OAuthService {
   async begin(provider: OAuthProviderId): Promise<{ url: string; state: string }> {
     const credentials = this.credentials(provider);
     if (!credentials) throw new NotFoundException('This sign-in method is not configured.');
-    const state = createToken();
-    const verifier = createToken();
-    await this.redis.set(
-      this.stateKey(state),
-      JSON.stringify({ provider, verifier }),
-      'EX',
-      OAUTH_STATE_TTL_SECONDS,
-    );
+    const { state, challenge } = await this.states.issue(purposeOf(provider));
     const url = new URL(this.endpoints[provider].authorizeUrl);
     url.search = new URLSearchParams({
       response_type: 'code',
@@ -75,7 +65,7 @@ export class OAuthService {
       redirect_uri: this.redirectUri(provider),
       scope: OAUTH_SCOPES[provider],
       state,
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge: challenge,
       code_challenge_method: 'S256',
     }).toString();
     return { url: url.toString(), state };
@@ -89,12 +79,8 @@ export class OAuthService {
   ): Promise<string> {
     const credentials = this.credentials(provider);
     if (!credentials) throw new OAuthFlowError('oauth_failed');
-    // The cookie proves this browser started the flow; GETDEL makes the state single-use.
-    if (!query.state || query.state !== browserState) throw new OAuthFlowError('oauth_expired');
-    const stored = await this.redis.getdel(this.stateKey(query.state));
-    if (!stored) throw new OAuthFlowError('oauth_expired');
-    const pending = pendingSchema.parse(JSON.parse(stored));
-    if (pending.provider !== provider) throw new OAuthFlowError('oauth_expired');
+    const pending = await this.states.consume(purposeOf(provider), query.state, browserState);
+    if (!pending) throw new OAuthFlowError('oauth_expired');
     if (query.error || !query.code) throw new OAuthFlowError('oauth_cancelled');
 
     let profile: OAuthProfile;
@@ -162,19 +148,11 @@ export class OAuthService {
     return user.id;
   }
 
-  private credentials(provider: OAuthProviderId): { id: string; secret: string } | null {
-    const [id, secret] =
-      provider === 'google'
-        ? [this.env.GOOGLE_CLIENT_ID, this.env.GOOGLE_CLIENT_SECRET]
-        : [this.env.GITHUB_CLIENT_ID, this.env.GITHUB_CLIENT_SECRET];
-    return id && secret ? { id, secret } : null;
+  private credentials(provider: OAuthProviderId): OAuthClient | null {
+    return oauthClient(this.env, provider);
   }
 
   private redirectUri(provider: OAuthProviderId): string {
     return `${this.env.WEB_ORIGIN}/api/auth/oauth/${provider}/callback`;
-  }
-
-  private stateKey(state: string): string {
-    return `oauth:state:${hashToken(state)}`;
   }
 }

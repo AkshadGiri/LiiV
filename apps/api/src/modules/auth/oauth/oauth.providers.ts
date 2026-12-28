@@ -1,5 +1,6 @@
 import type { OAuthProviderId } from '@liiv/shared';
 import { z } from 'zod';
+import type { Env } from '../../../config/env';
 
 export interface OAuthProfile {
   accountId: string;
@@ -29,6 +30,20 @@ export const DEFAULT_OAUTH_ENDPOINTS: Record<OAuthProviderId, OAuthEndpoints> = 
     apiUrl: 'https://api.github.com',
   },
 };
+
+export interface OAuthClient {
+  id: string;
+  secret: string;
+}
+
+/** The app's credentials at a provider, or null when they are not configured. */
+export function oauthClient(env: Env, provider: OAuthProviderId): OAuthClient | null {
+  const [id, secret] =
+    provider === 'google'
+      ? [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET]
+      : [env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET];
+  return id && secret ? { id, secret } : null;
+}
 
 export const OAUTH_SCOPES: Record<OAuthProviderId, string> = {
   google: 'openid email profile',

@@ -24,21 +24,7 @@ import type { Page } from '../../common/response.interceptor';
 import { Auth } from '../auth/auth.guard';
 import type { AuthContext } from '../auth/session.service';
 import { ActivitiesService } from './activities.service';
-
-const EARLIEST = Date.UTC(2000, 0, 1);
-/** Tolerates a client clock that is slightly ahead. */
-const CLOCK_SKEW_MS = 5 * 60_000;
-
-const createSchema = createActivitySchema.superRefine((input, ctx) => {
-  const start = Date.parse(input.startedAt);
-  const minutes = 'durationMinutes' in input ? (input.durationMinutes ?? 0) : 0;
-  if (start < EARLIEST) {
-    ctx.addIssue({ code: 'custom', path: ['startedAt'], message: 'must be after the year 2000' });
-  }
-  if (start + minutes * 60_000 > Date.now() + CLOCK_SKEW_MS) {
-    ctx.addIssue({ code: 'custom', path: ['startedAt'], message: 'must not be in the future' });
-  }
-});
+import { entrySchema } from './entry.schema';
 
 const createBodyDocs = z.toJSONSchema(createActivitySchema, {
   target: 'openapi-3.0',
@@ -78,7 +64,7 @@ export class ActivitiesController {
   @ApiCreatedResponse({ type: ActivityResponseDto })
   create(
     @Auth() auth: AuthContext,
-    @Body(new ZodValidationPipe(createSchema)) body: CreateActivityInput,
+    @Body(new ZodValidationPipe(entrySchema)) body: CreateActivityInput,
   ): Promise<ActivityItem> {
     return this.activities.create(auth.userId, body);
   }

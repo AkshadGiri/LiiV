@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { IMPORT_MAX_BYTES } from '@liiv/shared';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
@@ -13,6 +14,9 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(helmet());
   app.use(cookieParser());
+  // Setting one parser replaces the defaults, so JSON is listed too.
+  app.useBodyParser('json');
+  app.useBodyParser('text', { type: 'text/csv', limit: IMPORT_MAX_BYTES });
   app.enableCors({
     origin: env.WEB_ORIGIN,
     credentials: true,

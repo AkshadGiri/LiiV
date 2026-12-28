@@ -11,6 +11,7 @@ import { StatCell, StatFromApi, StatGrid } from '@/components/ui/stat-grid';
 import { ActivityRow } from '@/features/activity/activity-row';
 import { AddActivityButton } from '@/features/activity/add-activity-dialog';
 import { useOverview } from '@/features/analytics/queries';
+import { ConnectedSources } from '@/features/integrations/connected-sources';
 import { RangePicker } from '@/features/range/range-picker';
 import { useDateRange } from '@/features/range/use-date-range';
 import { useAccount } from '@/hooks/use-account';
@@ -54,13 +55,17 @@ export function OverviewContent() {
           />
         ) : overview.data.totalActivities.value === 0 ? (
           <EmptyState title="Nothing recorded in this period">
-            Add an entry, or choose a longer period. Automatic imports are not available in this
-            version of LiiV.
+            Add an entry, choose a longer period, or bring in records from{' '}
+            <Link href="/integrations" className="text-accent hover:underline">
+              integrations
+            </Link>
+            .
           </EmptyState>
         ) : (
           <OverviewCharts data={overview.data} />
         )}
         <RecentActivity timezone={account.timezone} />
+        <ConnectedSources />
       </div>
     </>
   );

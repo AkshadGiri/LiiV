@@ -10,7 +10,8 @@ import { ENV } from '../../../config/config.module';
 import type { Env } from '../../../config/env';
 import { Public } from '../auth.guard';
 import { SessionService } from '../session.service';
-import { OAUTH_STATE_TTL_SECONDS, OAuthFlowError, OAuthService } from './oauth.service';
+import { OAuthFlowError, OAuthService } from './oauth.service';
+import { OAUTH_STATE_TTL_SECONDS } from './oauth-state.service';
 
 const STATE_COOKIE = 'liiv_oauth_state';
 

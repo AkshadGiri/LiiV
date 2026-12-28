@@ -2,16 +2,15 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import {
   type ActivityItem,
   type BookProgress,
-  CATEGORY_BY_TYPE,
   type CreateActivityInput,
   type ListActivitiesQuery,
 } from '@liiv/shared';
 import type { Prisma } from '@prisma/client';
 import { Page } from '../../common/response.interceptor';
 import { PrismaService } from '../../database/prisma.service';
-import { AnalyticsCache } from '../analytics/analytics.cache';
-import { RollupService } from '../analytics/rollup.service';
 import { ACTIVITY_INCLUDE, toActivityItem } from './activity.mapper';
+import { toRecord } from './activity.records';
+import { ActivityWriter } from './activity.writer';
 
 const MANUAL_SOURCE = 'manual';
 
@@ -19,8 +18,7 @@ const MANUAL_SOURCE = 'manual';
 export class ActivitiesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly rollups: RollupService,
-    private readonly cache: AnalyticsCache,
+    private readonly writer: ActivityWriter,
   ) {}
 
   async list(userId: string, query: ListActivitiesQuery): Promise<Page<ActivityItem>> {
@@ -57,31 +55,20 @@ export class ActivitiesService {
   }
 
   async create(userId: string, input: CreateActivityInput): Promise<ActivityItem> {
-    const id = await this.prisma.$transaction(async (tx) => {
-      await this.rollups.lock(tx, userId);
-      const bookId =
-        input.type === 'READING_SESSION' ? await this.upsertBook(tx, userId, input) : undefined;
-      const activity = await tx.activity.create({ data: toRow(userId, input, bookId) });
-      await this.rollups.rebuildDaysOf(tx, userId, [activity.occurredAt]);
-      return activity.id;
+    const { insertedIds } = await this.writer.write(userId, [toRecord(input)], {
+      sourceId: MANUAL_SOURCE,
     });
-    await this.cache.invalidate(userId);
-    return this.get(userId, id);
+    return this.get(userId, insertedIds[0]!);
   }
 
   /** Imported records would return with the next sync, so only manual ones can be deleted. */
   async delete(userId: string, id: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await this.rollups.lock(tx, userId);
-      const activity = await tx.activity.findFirst({ where: { id, userId } });
-      if (!activity) throw new NotFoundException('Activity not found.');
-      if (activity.sourceId !== MANUAL_SOURCE) {
-        throw new ForbiddenException('Only manual entries can be deleted.');
-      }
-      await tx.activity.delete({ where: { id } });
-      await this.rollups.rebuildDaysOf(tx, userId, [activity.occurredAt]);
-    });
-    await this.cache.invalidate(userId);
+    const activity = await this.prisma.activity.findFirst({ where: { id, userId } });
+    if (!activity) throw new NotFoundException('Activity not found.');
+    if (activity.sourceId !== MANUAL_SOURCE) {
+      throw new ForbiddenException('Only manual entries can be deleted.');
+    }
+    await this.writer.remove(userId, { id });
   }
 
   async books(userId: string): Promise<BookProgress[]> {
@@ -99,23 +86,6 @@ export class ActivitiesService {
       LIMIT 100`;
   }
 
-  private async upsertBook(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    input: Extract<CreateActivityInput, { type: 'READING_SESSION' }>,
-  ): Promise<string> {
-    const { bookTitle: title, author = '', totalPages, finished } = input;
-    const finish = finished
-      ? { status: 'FINISHED' as const, finishedAt: new Date(input.startedAt) }
-      : {};
-    const book = await tx.book.upsert({
-      where: { userId_title_author: { userId, title, author } },
-      create: { userId, title, author, totalPages, ...finish },
-      update: { totalPages, ...finish },
-    });
-    return book.id;
-  }
-
   /** Converts inclusive local dates to instants, with the timezone rules Postgres uses elsewhere. */
   private async instantsOf(
     userId: string,
@@ -130,54 +100,3 @@ export class ActivitiesService {
     return { gte: bounds?.gte ?? undefined, lt: bounds?.lt ?? undefined };
   }
 }
-
-function toRow(
-  userId: string,
-  input: CreateActivityInput,
-  bookId: string | undefined,
-): Prisma.ActivityUncheckedCreateInput {
-  const startedAt = new Date(input.startedAt);
-  const durationMinutes = 'durationMinutes' in input ? input.durationMinutes : undefined;
-  const endedAt = new Date(startedAt.getTime() + (durationMinutes ?? 0) * 60_000);
-  const base = {
-    userId,
-    sourceId: MANUAL_SOURCE,
-    type: input.type,
-    category: CATEGORY_BY_TYPE[input.type],
-    occurredAt: startedAt,
-    startedAt,
-    endedAt,
-    durationMinutes,
-  };
-  switch (input.type) {
-    case 'WORKOUT': {
-      const { workoutType, distanceMeters, calories } = input;
-      return {
-        ...base,
-        title: workoutType === 'other' ? 'Workout' : capitalize(workoutType),
-        fitness: { create: { workoutType, distanceMeters, calories } },
-      };
-    }
-    case 'SLEEP':
-      // A night belongs to the day you wake up.
-      return {
-        ...base,
-        occurredAt: endedAt,
-        title: 'Sleep',
-        sleep: { create: { quality: input.quality } },
-      };
-    case 'READING_SESSION':
-      return {
-        ...base,
-        title: input.bookTitle,
-        reading: { create: { bookId, pagesRead: input.pagesRead } },
-      };
-    case 'FOCUS_SESSION':
-      return { ...base, title: input.title, focus: { create: { project: input.project } } };
-    case 'TASK_COMPLETED':
-    case 'LEARNING_SESSION':
-      return { ...base, title: input.title, productivity: { create: { project: input.project } } };
-  }
-}
-
-const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);

@@ -38,6 +38,8 @@ model User {
   oauthAccounts OAuthAccount[]
   emailTokens   EmailToken[]
   dailyMetrics  DailyMetric[]
+  integrations  Integration[]
+  imports       Import[]
 
   @@index([demoExpiresAt])
   @@map("users")
@@ -143,6 +145,107 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+// ─── Integrations ────────────────────────────────────────────────────────────
+
+enum IntegrationProvider {
+  GITHUB
+  GOOGLE_CALENDAR
+}
+
+enum IntegrationStatus {
+  ACTIVE
+  NEEDS_REAUTH
+}
+
+/// A connected data source. Deleting the row is what disconnects it.
+model Integration {
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @map("user_id") @db.Uuid
+  provider        IntegrationProvider
+  status          IntegrationStatus   @default(ACTIVE)
+  accountId       String              @map("account_id")
+  accountLabel    String              @map("account_label")
+  /// Provider tokens, encrypted with AES-256-GCM. Never leaves the API.
+  credentials     String
+  includesPrivate Boolean             @default(false) @map("includes_private")
+  /// Everything the provider had before this instant has been imported.
+  cursor          DateTime?           @db.Timestamptz(3)
+  lastSyncedAt    DateTime?           @map("last_synced_at") @db.Timestamptz(3)
+  nextSyncAt      DateTime?           @map("next_sync_at") @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs SyncRun[]
+
+  @@unique([userId, provider])
+  @@index([status, nextSyncAt])
+  @@map("integrations")
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum SyncTrigger {
+  CONNECT
+  MANUAL
+  SCHEDULED
+}
+
+model SyncRun {
+  id            String      @id @default(uuid()) @db.Uuid
+  integrationId String      @map("integration_id") @db.Uuid
+  trigger       SyncTrigger
+  status        JobStatus   @default(QUEUED)
+  /// The integration ID while the run is unfinished, then null. Being unique, it allows only one
+  /// unfinished run per integration.
+  activeKey     String?     @unique @map("active_key")
+  created       Int         @default(0)
+  updated       Int         @default(0)
+  deleted       Int         @default(0)
+  message       String?
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt    DateTime?   @map("finished_at") @db.Timestamptz(3)
+
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId, createdAt(sort: Desc)])
+  @@map("sync_runs")
+}
+
+enum ImportKind {
+  FITNESS
+  SLEEP
+  READING
+}
+
+/// One uploaded CSV file.
+model Import {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  kind       ImportKind
+  fileName   String     @map("file_name")
+  status     JobStatus  @default(QUEUED)
+  /// The uploaded text. Cleared as soon as the import finishes.
+  content    String?
+  imported   Int        @default(0)
+  duplicates Int        @default(0)
+  invalid    Int        @default(0)
+  errors     Json       @default("[]")
+  message    String?
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities Activity[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("imports")
+}
+
 // ─── Activities ──────────────────────────────────────────────────────────────
 
 enum ActivityCategory {
@@ -194,11 +297,14 @@ model Activity {
   startedAt       DateTime?        @map("started_at") @db.Timestamptz(3)
   endedAt         DateTime?        @map("ended_at") @db.Timestamptz(3)
   durationMinutes Int?             @map("duration_minutes")
+  /// Set for CSV records, so an import can be undone.
+  importId        String?          @map("import_id") @db.Uuid
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   source       ActivitySource      @relation(fields: [sourceId], references: [id])
+  import       Import?             @relation(fields: [importId], references: [id], onDelete: Cascade)
   coding       CodingActivity?
   fitness      FitnessActivity?
   sleep        SleepRecord?
@@ -209,6 +315,7 @@ model Activity {
   @@unique([userId, sourceId, externalId])
   @@index([userId, occurredAt(sort: Desc), id])
   @@index([userId, category, occurredAt(sort: Desc)])
+  @@index([importId])
   @@map("activities")
 }
 

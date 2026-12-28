@@ -50,6 +50,23 @@ A write replaces the version after it commits, so old results are never read aga
 **Missing is not zero.** A statistic without data is `null` and shows as a dash. Averages, such as
 sleep, count only days with records.
 
+**Background jobs share the API process.** One BullMQ queue runs syncs, imports and maintenance. Set
+`RUN_WORKERS=false` on some instances to separate web and worker processes. Failed jobs are tried up to
+five times with exponential backoff and jitter. A provider's rate limit postpones the job without using up a try.
+
+**Postgres is the record of every job.** Redis only holds pending work. Sync runs and imports are rows,
+so their status survives a lost Redis. A check every five minutes fails runs whose job has vanished and
+starts syncs that are due.
+
+**Jobs are idempotent.** Records are matched by external ID, and the result of a job commits in the same
+transaction as its records. Running a job twice changes nothing.
+
+**No separate aggregation job.** Daily totals change together with the records, so a nightly job would have
+nothing to do.
+
+**One writer for activities.** Manual entries, syncs and imports all go through `ActivityWriter`, which owns
+the lock, duplicate detection, totals and cache invalidation.
+
 **Demo workspaces are separate users.** Each visitor gets their own temporary account, so simulated
 records can never mix with real ones and no demo-specific paths exist in the queries.
 

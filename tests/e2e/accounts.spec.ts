@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { PASSWORD, signup } from './helpers';
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8035';
-const PASSWORD = 'correct horse battery';
 
 /** Reads the newest link sent to an address from the development mail catcher. */
 async function mailedLink(email: string, path: string): Promise<string> {
@@ -18,17 +17,6 @@ async function mailedLink(email: string, path: string): Promise<string> {
     expect(link).toBeDefined();
   }).toPass({ timeout: 10_000 });
   return new URL(link ?? '').pathname + new URL(link ?? '').hash;
-}
-
-async function signup(page: Page): Promise<string> {
-  const email = `e2e-${randomUUID()}@example.test`;
-  await page.goto('/signup');
-  await page.getByLabel('Name').fill('Ada Lovelace');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-  return email;
 }
 
 test('sign up, confirm the email, log out and log back in', async ({ page }) => {

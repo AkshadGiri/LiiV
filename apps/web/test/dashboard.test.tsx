@@ -12,6 +12,7 @@ import { url } from './setup';
 const range = { from: '2026-03-01', to: '2026-03-02' };
 const meta = { requestId: 'r', pagination: { page: 1, pageSize: 25, total: 0 } };
 const noActivities = { data: [], meta };
+const noIntegrations = { data: [], meta };
 
 const overview: Overview = {
   range,
@@ -39,7 +40,11 @@ const overview: Overview = {
 
 describe('OverviewContent', () => {
   it('shows a dash for missing data, which differs from zero', async () => {
-    mockRoutes({ '/analytics/overview': { data: overview, meta }, '/activities': noActivities });
+    mockRoutes({
+      '/analytics/overview': { data: overview, meta },
+      '/activities': noActivities,
+      '/integrations': noIntegrations,
+    });
     renderApp(<OverviewContent />);
     const sleep = (await screen.findByText('Average sleep')).closest('div');
     expect(within(sleep!).getByText('–')).toBeVisible();
@@ -50,7 +55,11 @@ describe('OverviewContent', () => {
 
   it('explains an empty period', async () => {
     const empty = { ...overview, totalActivities: { value: 0, previous: 0 } };
-    mockRoutes({ '/analytics/overview': { data: empty, meta }, '/activities': noActivities });
+    mockRoutes({
+      '/analytics/overview': { data: empty, meta },
+      '/activities': noActivities,
+      '/integrations': noIntegrations,
+    });
     renderApp(<OverviewContent />);
     expect(await screen.findByText('Nothing recorded in this period')).toBeVisible();
   });
@@ -58,14 +67,18 @@ describe('OverviewContent', () => {
   it('offers a retry when loading fails', async () => {
     mockApi(500, apiError('INTERNAL_ERROR', 'Something went wrong on our side.'));
     renderApp(<OverviewContent />);
-    // The charts and the recent list load, and fail, independently.
+    // The charts, the recent list and the sources load, and fail, independently.
     await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(2),
+      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(3),
     );
   });
 
   it('asks to confirm the email only when needed', () => {
-    mockRoutes({ '/analytics/overview': { data: overview, meta }, '/activities': noActivities });
+    mockRoutes({
+      '/analytics/overview': { data: overview, meta },
+      '/activities': noActivities,
+      '/integrations': noIntegrations,
+    });
     const { unmount } = renderApp(<OverviewContent />);
     expect(screen.queryByRole('button', { name: 'Resend link' })).toBeNull();
     unmount();
@@ -77,6 +90,7 @@ describe('OverviewContent', () => {
     const fetch = mockRoutes({
       '/analytics/overview': { data: overview, meta },
       '/activities': noActivities,
+      '/integrations': noIntegrations,
     });
     const requested = () => fetch.mock.calls.map(([input]) => input as string);
     url.search = 'from=2026-03-01&to=2026-03-02';

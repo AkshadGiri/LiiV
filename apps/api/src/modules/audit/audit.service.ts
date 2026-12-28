@@ -4,6 +4,10 @@ import { PrismaService } from '../../database/prisma.service';
 export type AuditAction =
   | 'account.created'
   | 'account.updated'
+  | 'integration.connected'
+  | 'integration.disconnected'
+  | 'import.created'
+  | 'import.removed'
   | 'auth.login'
   | 'auth.logout'
   | 'auth.provider_linked'

@@ -18,6 +18,10 @@ erDiagram
   Activity ||--o| ReadingSession : detail
   Activity ||--o| FocusSession : detail
   Activity ||--o| ProductivityRecord : detail
+  User ||--o{ Integration : connects
+  Integration ||--o{ SyncRun : "synced by"
+  User ||--o{ Import : uploads
+  Import |o--o{ Activity : added
   Book |o--o{ ReadingSession : "read in"
 ```
 
@@ -31,6 +35,14 @@ columns instead of JSON.
 
 `daily_metrics` is derived data, keyed by user, category and local day. It can always be rebuilt from
 `activities`, and nothing else may write to it.
+
+## Integrations and imports
+
+- `integrations` holds one connection per user and provider. `credentials` is encrypted by the API.
+- `sync_runs` records every sync. The unique `active_key` is set while a run is unfinished, so the
+  database allows only one at a time per integration. Runs older than 90 days are deleted.
+- `imports` holds the uploaded file only until it is processed. Activities keep the ID of the import that
+  added them, which makes an import reversible.
 
 ## Rules
 
