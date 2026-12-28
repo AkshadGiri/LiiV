@@ -31,6 +31,17 @@ This covers what is implemented today.
 - Disconnecting deletes the tokens and asks the provider to revoke them.
 - Uploaded files are limited to 2 MB and 10,000 rows, and deleted once processed.
 
+## API keys
+
+- A key has 256 random bits. Only its SHA-256 hash is stored, and the key is shown once.
+- Keys can only read, and only the categories chosen when they were created. They cannot manage keys or
+  reach the rest of the API, and a session does not open the public API.
+- Each key is limited to 120 requests per minute. Revoking or rotating takes effect on the next request.
+- Keys keep working after a password change or reset. If an account may be compromised, revoke its keys too.
+- The explorer keeps a key in memory only, and code examples never contain it.
+- Requests are recorded without query strings or response contents, and deleted after 30 days. Requests
+  refused by the rate limit are not recorded, so a runaway program cannot fill the database.
+
 ## Requests
 
 - State-changing requests must come from `WEB_ORIGIN`.
@@ -48,12 +59,15 @@ This covers what is implemented today.
 
 ## Clean-up
 
-Every hour, LiiV deletes expired sessions, email tokens and demo workspaces.
+Every hour, LiiV deletes expired sessions, email tokens and demo workspaces, and API requests and revoked
+keys older than 30 days.
 
 ## Known limitations
 
 - Sign-up reports when an email is already registered. This is a usability choice, limited to 10
   attempts per hour per IP.
+- Requests with an invalid API key are not limited per IP. Guessing a 256-bit key is not feasible, but such
+  requests still cost a database lookup.
 - There is no two-factor authentication.
 - The web app does not send a Content-Security-Policy yet.
 - There is no built-in rotation of `ENCRYPTION_KEY`. After a change, users must reconnect their accounts.

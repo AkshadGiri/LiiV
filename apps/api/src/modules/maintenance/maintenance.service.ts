@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { JobsService } from '../../jobs/jobs.service';
 import { DemoService } from '../demo/demo.service';
+import { ApiUsageService } from '../developer/api-usage.service';
 import { ImportsService } from '../imports/imports.service';
 import { SyncService } from '../integrations/sync.service';
 
@@ -17,6 +18,7 @@ export class MaintenanceService implements OnModuleInit {
     private readonly syncs: SyncService,
     private readonly imports: ImportsService,
     private readonly demos: DemoService,
+    private readonly apiUsage: ApiUsageService,
   ) {}
 
   onModuleInit(): void {
@@ -34,6 +36,7 @@ export class MaintenanceService implements OnModuleInit {
     const now = new Date();
     const oldestRun = new Date(now.getTime() - RUN_HISTORY_DAYS * 24 * 60 * MINUTE_MS);
     await this.demos.deleteExpired();
+    await this.apiUsage.deleteOld();
     await this.prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
     await this.prisma.emailToken.deleteMany({ where: { expiresAt: { lt: now } } });
     await this.prisma.syncRun.deleteMany({

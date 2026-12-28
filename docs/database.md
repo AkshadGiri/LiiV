@@ -22,6 +22,8 @@ erDiagram
   Integration ||--o{ SyncRun : "synced by"
   User ||--o{ Import : uploads
   Import |o--o{ Activity : added
+  User ||--o{ ApiKey : creates
+  ApiKey ||--o{ ApiRequest : made
   Book |o--o{ ReadingSession : "read in"
 ```
 
@@ -44,12 +46,19 @@ columns instead of JSON.
 - `imports` holds the uploaded file only until it is processed. Activities keep the ID of the import that
   added them, which makes an import reversible.
 
+## API keys and requests
+
+- `api_keys` holds the SHA-256 hash of each key, its first characters to recognize it by, and its
+  permissions. A revoked key keeps its row for 30 days, so recent requests still show its name.
+- `api_requests` holds one row per public API request: path without the query, status, duration and request
+  ID. Rows are deleted after 30 days.
+
 ## Rules
 
 - **Ownership:** every user-owned row has a `user_id`, or reaches one through its activity. Deleting a
   user cascades to all of it. Audit logs remain with `user_id` cleared, so their metadata must never
   contain personal data.
-- **Secrets:** passwords are Argon2id hashes. Session and email tokens are stored only as SHA-256 hashes.
+- **Secrets:** passwords are Argon2id hashes. Session tokens, email tokens and API keys are stored only as SHA-256 hashes.
 - **Idempotency:** `(user_id, source_id, external_id)` is unique, so importing the same record twice
   cannot duplicate it. Manual entries have a null `external_id` and are exempt.
 - **Time:** columns are `timestamptz`. A record belongs to the local day of `occurred_at` in the user's

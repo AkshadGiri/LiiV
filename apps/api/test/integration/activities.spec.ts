@@ -5,6 +5,8 @@ import { createApp, type TestApp } from './create-app';
 
 let context: TestApp;
 let prisma: PrismaService;
+/** Test files run in parallel, so each one deletes only the demo users it created. */
+const demoIds: string[] = [];
 
 beforeAll(async () => {
   context = await createApp();
@@ -12,7 +14,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await prisma.user.deleteMany({
-    where: { OR: [{ email: { endsWith: '@activity.test' } }, { isDemo: true }] },
+    where: { OR: [{ email: { endsWith: '@activity.test' } }, { id: { in: demoIds } }] },
   });
   await context.close();
 });
@@ -290,6 +292,7 @@ describe('demo mode', () => {
     const res = await browser.post('/api/demo').send({ timezone: 'America/New_York' });
     expect(res.status).toBe(201);
     const account = (await browser.get('/api/account')).body.data;
+    demoIds.push(account.id);
     expect(account.demoExpiresAt).toEqual(expect.any(String));
 
     const [mismatch] = await prisma.$queryRaw<{ rows: bigint }[]>`
@@ -318,7 +321,9 @@ describe('demo mode', () => {
       data: { demoExpiresAt: new Date(Date.now() - 1000) },
     });
     expect((await visitor.get('/api/account')).status).toBe(401);
-    await context.browser().post('/api/demo').send({});
+    const next = context.browser();
+    await next.post('/api/demo').send({});
+    demoIds.push((await next.get('/api/account')).body.data.id);
     expect(await prisma.user.count({ where: { id } })).toBe(0);
     expect((await owner.get('/api/account')).status).toBe(200);
   });

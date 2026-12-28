@@ -17,11 +17,13 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { DeveloperModule } from './modules/developer/developer.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { HealthModule } from './modules/health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
+import { PublicApiModule } from './modules/public-api/public-api.module';
 import { RedisModule } from './redis/redis.module';
 
 @Module({})
@@ -57,6 +59,8 @@ export class AppModule {
         DemoModule,
         IntegrationsModule,
         ImportsModule,
+        DeveloperModule,
+        PublicApiModule,
         MaintenanceModule,
         HealthModule,
       ],

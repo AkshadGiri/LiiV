@@ -3,14 +3,18 @@
 **Life Intelligence & Integration Vault**: _Your Entire Life. One Intelligent API._
 
 LiiV is a personal data platform. It collects coding, fitness, sleep, reading and productivity
-records from separate sources and normalizes them into one store you own. A public API over that
-store is planned.
+records from separate sources and normalizes them into one store you own, with dashboards and a
+public API over it.
 
-> **Status: phase 4 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
-> activity by hand and explore it all in dashboards. The public data API is not built yet. See the [roadmap](#roadmap).
+> **Status: phase 5 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
+> activity by hand, explore it all in dashboards and read it through the public API. AI insights are not
+> built yet. See the [roadmap](#roadmap).
 
 ## What works today
 
+- Public API v1: 14 read-only endpoints for your own data, with an OpenAPI document and Swagger UI
+- API keys with permissions per category, expiry dates, rotation, revocation and a rate limit per key
+- Developer portal: manage keys, try endpoints, copy cURL, JavaScript and Python examples, and see usage
 - GitHub (commits, pull requests, issues) and Google Calendar (meetings, focus time): encrypted
   credentials, a sync every six hours or on demand, history and clear errors. Automated tests use
   stand-in servers
@@ -29,7 +33,6 @@ store is planned.
 - NestJS API with validated configuration, structured logs, request IDs and one consistent
   response and error format
 - Liveness and readiness endpoints that check PostgreSQL and Redis
-- Generated OpenAPI document and Swagger UI
 - Normalized PostgreSQL schema for accounts, sessions, audit logs and all activity types
 - Unit, component, integration (real PostgreSQL and Redis) and browser tests, and a CI workflow
 
@@ -38,6 +41,7 @@ store is planned.
 ```mermaid
 flowchart LR
   Browser --> Web[Next.js web app]
+  Programs[Your scripts and apps] -- "API key" --> Web
   Web -- "/api proxy" --> API[NestJS API]
   API --> PG[(PostgreSQL)]
   API -- "cache, limits" --> Redis[(Redis)]
@@ -49,7 +53,7 @@ flowchart LR
 ```
 
 Details and reasoning: [architecture](docs/architecture.md) · [integrations](docs/integrations.md) ·
-[database](docs/database.md) · [security](docs/security.md)
+[public API](docs/api.md) · [database](docs/database.md) · [security](docs/security.md)
 
 | Area    | Choice                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------- |
@@ -76,7 +80,8 @@ npm run dev
 - Web app: <http://localhost:3000>
 - Outgoing mail (Mailpit): <http://localhost:8035>
 - Health: <http://localhost:4000/api/health/ready>
-- API docs: <http://localhost:4000/api/docs>
+- Public API reference: <http://localhost:3000/api/v1/docs>
+- Internal API reference: <http://localhost:4000/api/docs>
 
 ### Environment variables
 
@@ -114,6 +119,17 @@ the API is restarted.
 
 What each integration reads, the CSV formats and the limits are in [integrations](docs/integrations.md).
 
+## Public API
+
+Create a key under **Developer API**, then:
+
+```bash
+curl "http://localhost:3000/api/v1/activities/daily" \
+  -H "Authorization: Bearer $LIIV_API_KEY"
+```
+
+Permissions, endpoints, limits and errors are in [public API](docs/api.md).
+
 ## Commands
 
 | Command                                       | What it does                                                              |
@@ -137,7 +153,7 @@ packages/shared   Zod schemas and types shared by API and clients
 packages/config   Base TypeScript configuration
 prisma            Schema, migrations, seed
 tests/e2e         Playwright browser tests
-docs              Architecture, integrations, database and security notes
+docs              Architecture, public API, integrations, database and security notes
 ```
 
 ## Roadmap
@@ -146,7 +162,7 @@ docs              Architecture, integrations, database and security notes
 - [x] **2. Accounts:** authentication, OAuth sign-in, web app shell, design system
 - [x] **3. Core product:** activities, analytics, demo mode, dashboards
 - [x] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
-- [ ] **5. Developer platform:** public API v1, API keys, developer portal
+- [x] **5. Developer platform:** public API v1, API keys, developer portal
 - [ ] **6. AI insights:** grounded assistant and weekly reports
 - [ ] **7. Ownership:** export, deletion, privacy controls, webhooks, custom dashboards
 - [ ] **8. Launch:** landing page, end-to-end tests, production images, deployment guide

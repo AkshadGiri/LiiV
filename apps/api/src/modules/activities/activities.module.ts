@@ -8,6 +8,6 @@ import { ActivityWriter } from './activity.writer';
   imports: [AnalyticsModule],
   controllers: [ActivitiesController],
   providers: [ActivitiesService, ActivityWriter],
-  exports: [ActivityWriter],
+  exports: [ActivitiesService, ActivityWriter],
 })
 export class ActivitiesModule {}

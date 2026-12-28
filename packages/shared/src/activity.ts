@@ -150,16 +150,20 @@ const list = <T extends z.ZodType>(item: T) =>
     z.array(item).max(20).optional(),
   );
 
+export const recordListFields = {
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  from: calendarDate.optional(),
+  to: calendarDate.optional(),
+  sort: z.enum(['newest', 'oldest']).default('newest'),
+};
+
 export const listActivitiesSchema = z
   .object({
-    page: z.coerce.number().int().min(1).max(10_000).default(1),
-    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+    ...recordListFields,
     category: list(activityCategorySchema),
     type: list(activityTypeSchema),
     search: z.string().trim().max(100).optional(),
-    from: calendarDate.optional(),
-    to: calendarDate.optional(),
-    sort: z.enum(['newest', 'oldest']).default('newest'),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'must not be after "to"',

@@ -6,10 +6,12 @@ import {
   type CategoryAnalytics,
   type CategoryQuery,
   type DateRange,
+  type Granularity,
   daysBetween,
   localDate,
   MAX_RANGE_DAYS,
   type Overview,
+  type Period,
   type Stat,
   type StatKey,
 } from '@liiv/shared';
@@ -109,6 +111,34 @@ export class AnalyticsService {
         series,
         breakdown,
       };
+    });
+  }
+
+  /** Totals per day or week for the given categories, including empty periods. */
+  async periods(
+    userId: string,
+    categories: ActivityCategory[],
+    range: DateRange,
+    granularity: Granularity,
+  ): Promise<Period[]> {
+    const parts = ['periods', categories, range.from, range.to, granularity];
+    return this.cache.remember(userId, parts, async () => {
+      const rows = await this.repository.periods(userId, categories, range, granularity);
+      const periods = new Map<string, Period>();
+      for (const { start, category, count, minutes } of rows) {
+        const period = periods.get(start) ?? {
+          start,
+          total: 0,
+          categories: Object.fromEntries(
+            categories.map((name) => [name, { count: 0, minutes: 0 }]),
+          ),
+        };
+        periods.set(start, period);
+        if (!category) continue;
+        period.total += count;
+        period.categories[category] = { count, minutes };
+      }
+      return [...periods.values()];
     });
   }
 

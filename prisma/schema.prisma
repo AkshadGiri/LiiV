@@ -40,6 +40,7 @@ model User {
   dailyMetrics  DailyMetric[]
   integrations  Integration[]
   imports       Import[]
+  apiKeys       ApiKey[]
 
   @@index([demoExpiresAt])
   @@map("users")
@@ -435,4 +436,45 @@ model ProductivityRecord {
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 
   @@map("productivity_records")
+}
+
+// ─── Developer platform ──────────────────────────────────────────────────────
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String
+  /// SHA-256 of the secret, which is never stored.
+  tokenHash  String    @unique @map("token_hash")
+  /// The first characters of the secret, to recognize it by.
+  preview    String
+  scopes     String[]
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requests ApiRequest[]
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+/// One call to the public API. Kept for 30 days.
+model ApiRequest {
+  id         String   @id @default(uuid()) @db.Uuid
+  apiKeyId   String   @map("api_key_id") @db.Uuid
+  /// Without the query string.
+  path       String
+  status     Int
+  durationMs Int      @map("duration_ms")
+  requestId  String   @map("request_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([apiKeyId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("api_requests")
 }

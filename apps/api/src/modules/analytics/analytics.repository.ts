@@ -84,6 +84,28 @@ export class AnalyticsRepository {
       GROUP BY bucket ORDER BY bucket`;
   }
 
+  /** Counts and minutes per bucket and category. Empty buckets have one row without a category. */
+  periods(
+    userId: string,
+    categories: ActivityCategory[],
+    { from, to }: DateRange,
+    granularity: Granularity,
+  ): Promise<
+    { start: string; category: ActivityCategory | null; count: number; minutes: number }[]
+  > {
+    return this.prisma.$queryRaw`
+      SELECT bucket::date::text AS start, m.category::text AS category,
+             coalesce(sum(m.count), 0)::float8 AS count,
+             coalesce(sum(m.minutes), 0)::float8 AS minutes
+      FROM generate_series(date_trunc(${granularity}, ${from}::date::timestamp),
+                           ${to}::date::timestamp, ${`1 ${granularity}`}::interval) AS bucket
+      LEFT JOIN daily_metrics m
+        ON m.user_id = ${userId}::uuid AND m.category::text = ANY(${categories}::text[])
+        AND m.day BETWEEN ${from}::date AND ${to}::date
+        AND date_trunc(${granularity}, m.day::timestamp) = bucket
+      GROUP BY bucket, m.category ORDER BY bucket`;
+  }
+
   async stats(
     userId: string,
     timezone: string,

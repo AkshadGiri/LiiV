@@ -11,7 +11,8 @@ first-party. Server components call the API directly and forward the session coo
    `[A-Za-z0-9_-]{8,64}`, so callers cannot inject text into logs.
 2. Helmet and CORS headers are applied. Only `WEB_ORIGIN` is allowed.
 3. Three global guards run in order: origin check, rate limit, session. A route needs a session unless
-   it is marked `@Public()`, so a forgotten annotation fails closed.
+   it is marked `@Public()`, so a forgotten annotation fails closed. The public API replaces the session
+   with `ApiKeyGuard`, which also refuses any route that does not declare a permission.
 4. `ZodValidationPipe` validates input against DTOs built from Zod schemas. The same schemas
    generate the OpenAPI document.
 5. Controllers handle HTTP only and delegate to services.
@@ -69,5 +70,11 @@ the lock, duplicate detection, totals and cache invalidation.
 
 **Demo workspaces are separate users.** Each visitor gets their own temporary account, so simulated
 records can never mix with real ones and no demo-specific paths exist in the queries.
+
+**The public API reuses the app's services.** Its controllers only apply the key's permissions, so programs
+and dashboards always report the same numbers. Its contract is versioned separately under `/api/v1`.
+
+**One endpoint list for the portal.** `PUBLIC_ENDPOINTS` in `@liiv/shared` drives the explorer. A test
+compares it with the generated OpenAPI document, so the portal cannot show an endpoint that does not exist.
 
 **Navigation lists only what exists.** Sections are added to the sidebar when they are built.

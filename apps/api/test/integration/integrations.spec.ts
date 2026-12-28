@@ -281,7 +281,8 @@ describe('connecting', () => {
     const browser = context.browser();
     await browser.post('/api/demo').send({});
     expect((await browser.get('/api/integrations/github/connect')).status).toBe(403);
-    await prisma.user.deleteMany({ where: { isDemo: true } });
+    const { id } = (await browser.get('/api/account')).body.data;
+    await prisma.user.delete({ where: { id } });
   });
 });
 

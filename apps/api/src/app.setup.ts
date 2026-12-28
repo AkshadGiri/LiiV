@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
+import { PublicApiModule } from './modules/public-api/public-api.module';
 import { sessionCookieName } from './common/cookies';
 import type { Env } from './config/env';
 
@@ -36,5 +37,22 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   );
   SwaggerModule.setup('api/docs', app, cleanupOpenApiDoc(document), {
     jsonDocumentUrl: 'api/openapi.json',
+  });
+
+  const publicDocument = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder()
+      .setTitle('LiiV public API')
+      .setDescription(
+        'Read your own LiiV data. Create a key in the developer portal and send it as ' +
+          '`Authorization: Bearer liiv_...`. Dates use the timezone of the account.',
+      )
+      .setVersion('1')
+      .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'liiv_...' })
+      .build(),
+    { include: [PublicApiModule] },
+  );
+  SwaggerModule.setup('api/v1/docs', app, cleanupOpenApiDoc(publicDocument), {
+    jsonDocumentUrl: 'api/v1/openapi.json',
   });
 }

@@ -9,7 +9,7 @@ export const granularitySchema = z.enum(GRANULARITIES);
 export type Granularity = z.infer<typeof granularitySchema>;
 
 const dates = z.object({ from: z.iso.date(), to: z.iso.date() });
-const checkRange = ({ from, to }: z.infer<typeof dates>, ctx: z.RefinementCtx) => {
+export const checkRange = ({ from, to }: z.infer<typeof dates>, ctx: z.RefinementCtx) => {
   const length = daysBetween(from, to) + 1;
   if (length < 1)
     ctx.addIssue({ code: 'custom', path: ['from'], message: 'must not be after "to"' });

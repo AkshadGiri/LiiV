@@ -1,16 +1,41 @@
 /** Calendar dates are `YYYY-MM-DD` strings; instants are `Date` objects. */
 
 const DAY_MS = 86_400_000;
+const MAX_FORMATTERS = 100;
+
+/** Creating a formatter is far slower than using one, so each timezone's formatter is reused. */
+function formatterFactory(locale: string, options: Intl.DateTimeFormatOptions) {
+  const formatters = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone: string): Intl.DateTimeFormat => {
+    let formatter = formatters.get(timeZone);
+    if (!formatter) {
+      if (formatters.size >= MAX_FORMATTERS) formatters.clear();
+      formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+      formatters.set(timeZone, formatter);
+    }
+    return formatter;
+  };
+}
+
+// The en-CA locale formats dates as YYYY-MM-DD.
+const dateFormatter = formatterFactory('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const partsFormatter = formatterFactory('en-US', {
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
 
 /** The calendar date of an instant in a timezone. */
 export function localDate(instant: Date, timeZone: string): string {
-  // The en-CA locale formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(instant);
+  return dateFormatter(timeZone).format(instant);
 }
 
 export function addDays(date: string, days: number): string {
@@ -24,16 +49,7 @@ export function daysBetween(from: string, to: string): number {
 
 function offsetMs(instant: number, timeZone: string): number {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
+    partsFormatter(timeZone)
       .formatToParts(new Date(instant))
       .map(({ type, value }) => [type, Number(value)]),
   ) as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
