@@ -31,6 +31,13 @@ const envSchema = z.object({
       message: 'must be 32 random bytes in base64',
     }),
   ),
+  /** A model on your own computer or network. Insights work without one. */
+  OLLAMA_URL: optional(z.url({ protocol: /^https?$/ })),
+  OLLAMA_MODEL: optional(
+    z.string().refine((value) => !/[:-]cloud$/i.test(value), {
+      message: 'must be a local model, because cloud models send your data to another company',
+    }),
+  ),
   /** Set to false to run background jobs in a separate process. */
   RUN_WORKERS: z.stringbool().default(true),
   QUEUE_PREFIX: z.string().min(1).default('liiv'),

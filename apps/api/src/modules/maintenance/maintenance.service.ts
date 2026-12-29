@@ -4,6 +4,7 @@ import { JobsService } from '../../jobs/jobs.service';
 import { DemoService } from '../demo/demo.service';
 import { ApiUsageService } from '../developer/api-usage.service';
 import { ImportsService } from '../imports/imports.service';
+import { InsightsService } from '../insights/insights.service';
 import { SyncService } from '../integrations/sync.service';
 
 const MINUTE_MS = 60_000;
@@ -19,11 +20,15 @@ export class MaintenanceService implements OnModuleInit {
     private readonly imports: ImportsService,
     private readonly demos: DemoService,
     private readonly apiUsage: ApiUsageService,
+    private readonly insights: InsightsService,
   ) {}
 
   onModuleInit(): void {
     this.jobs.registerRecurring('sync-due', 5 * MINUTE_MS, () => this.syncDue());
     this.jobs.registerRecurring('clean-up', 60 * MINUTE_MS, () => this.cleanUp());
+    this.jobs.registerRecurring('weekly-reports', 60 * MINUTE_MS, () =>
+      this.insights.createDueReports(),
+    );
   }
 
   async syncDue(): Promise<void> {

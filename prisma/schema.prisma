@@ -29,18 +29,20 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  profile       UserProfile?
-  preference    UserPreference?
-  activities    Activity[]
-  books         Book[]
-  auditLogs     AuditLog[]
-  sessions      Session[]
-  oauthAccounts OAuthAccount[]
-  emailTokens   EmailToken[]
-  dailyMetrics  DailyMetric[]
-  integrations  Integration[]
-  imports       Import[]
-  apiKeys       ApiKey[]
+  profile        UserProfile?
+  preference     UserPreference?
+  activities     Activity[]
+  books          Book[]
+  auditLogs      AuditLog[]
+  sessions       Session[]
+  oauthAccounts  OAuthAccount[]
+  emailTokens    EmailToken[]
+  dailyMetrics   DailyMetric[]
+  integrations   Integration[]
+  imports        Import[]
+  apiKeys        ApiKey[]
+  insightAnswers InsightAnswer[]
+  insightReports InsightReport[]
 
   @@index([demoExpiresAt])
   @@map("users")
@@ -477,4 +479,34 @@ model ApiRequest {
   @@index([apiKeyId, createdAt(sort: Desc)])
   @@index([createdAt])
   @@map("api_requests")
+}
+
+/// A question about the user's own data, with the answer as it was given.
+model InsightAnswer {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  question  String
+  /// Validated against answerContentSchema in @liiv/shared.
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("insight_answers")
+}
+
+/// A snapshot of one week, Monday to Sunday in the user's timezone.
+model InsightReport {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  weekStart DateTime @map("week_start") @db.Date
+  /// Validated against reportContentSchema in @liiv/shared.
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@map("insight_reports")
 }

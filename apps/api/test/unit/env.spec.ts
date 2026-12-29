@@ -26,4 +26,12 @@ describe('parseEnv', () => {
     'rejects WEB_ORIGIN %s',
     (WEB_ORIGIN) => expect(() => parseEnv({ ...valid, WEB_ORIGIN })).toThrow(/WEB_ORIGIN/),
   );
+
+  it('accepts a local model, but not one that runs in a cloud', () => {
+    const withModel = (OLLAMA_MODEL: string) => () => parseEnv({ ...valid, OLLAMA_MODEL });
+    expect(withModel('some-model:4b')()).toMatchObject({ OLLAMA_MODEL: 'some-model:4b' });
+    expect(withModel('')().OLLAMA_MODEL).toBeUndefined();
+    expect(withModel('some-model:cloud')).toThrow(/OLLAMA_MODEL/);
+    expect(withModel('some-model:120b-cloud')).toThrow(/OLLAMA_MODEL/);
+  });
 });

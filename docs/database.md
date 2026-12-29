@@ -24,6 +24,8 @@ erDiagram
   Import |o--o{ Activity : added
   User ||--o{ ApiKey : creates
   ApiKey ||--o{ ApiRequest : made
+  User ||--o{ InsightAnswer : asked
+  User ||--o{ InsightReport : "summarized by"
   Book |o--o{ ReadingSession : "read in"
 ```
 
@@ -52,6 +54,12 @@ columns instead of JSON.
   permissions. A revoked key keeps its row for 30 days, so recent requests still show its name.
 - `api_requests` holds one row per public API request: path without the query, status, duration and request
   ID. Rows are deleted after 30 days.
+
+## Insights
+
+- `insight_answers` holds each question with its answer, until the user clears the history.
+- `insight_reports` holds one weekly report per user and week. Both keep their result as JSON that is
+  validated when read, because it is a snapshot and never queried by its contents.
 
 ## Rules
 

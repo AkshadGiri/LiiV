@@ -10,7 +10,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Keeps `next dev` from writing AGENTS.md into the repository.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Answers from a local language model can take up to 90 seconds.
+    proxyTimeout: 100_000,
+  },
   turbopack: { root: resolve(process.cwd(), '../..') },
   // The browser only talks to this origin, so session cookies stay first-party.
   // The destination is fixed at build time.

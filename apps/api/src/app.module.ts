@@ -21,6 +21,7 @@ import { DeveloperModule } from './modules/developer/developer.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { HealthModule } from './modules/health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
+import { InsightsModule } from './modules/insights/insights.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { PublicApiModule } from './modules/public-api/public-api.module';
@@ -59,6 +60,7 @@ export class AppModule {
         DemoModule,
         IntegrationsModule,
         ImportsModule,
+        InsightsModule,
         DeveloperModule,
         PublicApiModule,
         MaintenanceModule,

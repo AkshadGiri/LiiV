@@ -11,6 +11,8 @@ export const TEST_ENV = {
   GITHUB_CLIENT_ID: '',
   GITHUB_CLIENT_SECRET: '',
   SMTP_URL: '',
+  OLLAMA_URL: '',
+  OLLAMA_MODEL: '',
   // Only tests that need background jobs run them.
   RUN_WORKERS: 'false',
   REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:6389/1',

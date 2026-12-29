@@ -5,6 +5,8 @@ import {
   activitySchema,
   type CategoryAnalytics,
   categoryAnalyticsSchema,
+  type Insights,
+  insightsSchema,
   listActivitiesSchema,
   type Period,
   periodSchema,
@@ -31,6 +33,7 @@ class V1ProfileDto extends createZodDto(envelope(publicProfileSchema)) {}
 class V1ActivityDto extends createZodDto(envelope(activitySchema)) {}
 class V1ActivityPageDto extends createZodDto(pageEnvelope(activitySchema)) {}
 class V1PeriodsDto extends createZodDto(envelope(z.array(periodSchema))) {}
+class V1InsightsDto extends createZodDto(envelope(insightsSchema)) {}
 class V1SummaryDto extends createZodDto(envelope(categoryAnalyticsSchema)) {}
 
 type Records = Promise<Page<ActivityItem>>;
@@ -139,5 +142,12 @@ export class PublicApiController {
   @ApiOkResponse({ type: V1SummaryDto })
   productivity(@ApiKey() key: ApiKeyContext, @Query() query: V1SummaryQueryDto): Summary {
     return this.api.summary(key, 'PRODUCTIVITY', query);
+  }
+
+  @Get('insights')
+  @Endpoint('Changes, patterns and links in your records', 'any-category')
+  @ApiOkResponse({ type: V1InsightsDto })
+  insights(@ApiKey() key: ApiKeyContext, @Query() query: V1RangeQueryDto): Promise<Insights> {
+    return this.api.insights(key, query);
   }
 }

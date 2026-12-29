@@ -230,4 +230,10 @@ export const PUBLIC_ENDPOINTS: PublicEndpoint[] = [
     scope: 'productivity:read',
     params: ['range', 'granularity'],
   },
+  {
+    path: '/insights',
+    summary: 'Changes, patterns and links in your records',
+    scope: 'any-category',
+    params: ['range'],
+  },
 ];

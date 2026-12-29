@@ -42,6 +42,16 @@ This covers what is implemented today.
 - Requests are recorded without query strings or response contents, and deleted after 30 days. Requests
   refused by the rate limit are not recorded, so a runaway program cannot fill the database.
 
+## Insights
+
+- Everything is calculated on the server from the user's own records. Nothing is sent to an AI service.
+- A local language model is used only if the server has one and the user switched it on. It gets calculated
+  results and the question. Models that Ollama runs in its cloud are refused by name.
+- The model has no tools and cannot read or change data. Text from records, such as a book title, could still
+  try to influence its wording. Its answer is checked against the results and shown as plain text.
+- Failures are logged without the question or the answer.
+- Questions stay in the history until the user clears it. They are not deleted automatically.
+
 ## Requests
 
 - State-changing requests must come from `WEB_ORIGIN`.

@@ -51,7 +51,7 @@ data = response.json()["data"]
 A key can read only what you chose when creating it: `profile:read`, `coding:read`, `fitness:read`,
 `sleep:read`, `reading:read` and `productivity:read`.
 
-The `/activities` endpoints need at least one category and return only the categories the key can read.
+The `/activities` and `/insights` endpoints need at least one category and return only the categories the key can read.
 Asking for another category explicitly returns 403. A record in another category returns 404, as if it did
 not exist.
 
@@ -75,8 +75,10 @@ All endpoints use `GET`.
 | `/reading/summary`      | `reading:read`      | dates, `granularity`                        |
 | `/reading/sessions`     | `reading:read`      | dates, paging                               |
 | `/productivity/summary` | `productivity:read` | dates, `granularity`                        |
+| `/insights`             | any category        | dates                                       |
 
-An `/insights` endpoint is planned together with AI insights. It does not exist yet.
+`/insights` returns [findings](insights.md) and their sources, only from the categories the key can read. A link
+between two categories needs both. It never uses a language model.
 
 ### Dates
 

@@ -3,5 +3,7 @@ export * from './activity';
 export * from './account';
 export * from './analytics';
 export * from './developer';
+export * from './format';
+export * from './insights';
 export * from './integrations';
 export * from './time';

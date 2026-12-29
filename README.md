@@ -6,13 +6,17 @@ LiiV is a personal data platform. It collects coding, fitness, sleep, reading an
 records from separate sources and normalizes them into one store you own, with dashboards and a
 public API over it.
 
-> **Status: phase 5 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
-> activity by hand, explore it all in dashboards and read it through the public API. AI insights are not
-> built yet. See the [roadmap](#roadmap).
+> **Status: phase 6 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
+> activity by hand, explore it all in dashboards, ask questions about it and read it through the public
+> API. Data export and account deletion are not built yet. See the [roadmap](#roadmap).
 
 ## What works today
 
-- Public API v1: 14 read-only endpoints for your own data, with an OpenAPI document and Swagger UI
+- Insights: changes, weekday patterns and links between habits, each with its period and sources
+- Questions about your records in plain English, and a weekly report every Monday. Fixed rules write both,
+  free and without AI. A local [Ollama](https://ollama.com) model can word them if you want. Automated
+  tests use a stand-in for it
+- Public API v1: 15 read-only endpoints for your own data, with an OpenAPI document and Swagger UI
 - API keys with permissions per category, expiry dates, rotation, revocation and a rate limit per key
 - Developer portal: manage keys, try endpoints, copy cURL, JavaScript and Python examples, and see usage
 - GitHub (commits, pull requests, issues) and Google Calendar (meetings, focus time): encrypted
@@ -48,12 +52,13 @@ flowchart LR
   API --> SMTP[SMTP server]
   API <-- "BullMQ jobs" --> Redis
   API --> Providers[Google / GitHub]
+  API -. optional .-> Ollama[Local model]
   Shared["@liiv/shared<br/>Zod contracts"] -.-> API
   Shared -.-> Web
 ```
 
 Details and reasoning: [architecture](docs/architecture.md) · [integrations](docs/integrations.md) ·
-[public API](docs/api.md) · [database](docs/database.md) · [security](docs/security.md)
+[insights](docs/insights.md) · [public API](docs/api.md) · [database](docs/database.md) · [security](docs/security.md)
 
 | Area    | Choice                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------- |
@@ -96,6 +101,7 @@ npm run dev
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in and Google Calendar                                     |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enable GitHub sign-in and the GitHub integration                              |
 | `ENCRYPTION_KEY`                           | Encrypts provider tokens: 32 bytes in base64. Integrations are off without it |
+| `OLLAMA_URL`, `OLLAMA_MODEL`               | Optional local language model. Insights work without it                       |
 | `RUN_WORKERS`                              | `false` stops this API process from running background jobs, default `true`   |
 | `QUEUE_PREFIX`                             | Redis key prefix for jobs. Change it only if installations share a Redis      |
 | `API_INTERNAL_URL`                         | Where the web server reaches the API. Read at build time for the proxy        |
@@ -118,6 +124,11 @@ the API is restarted.
 3. Put the client IDs and secrets in `.env`.
 
 What each integration reads, the CSV formats and the limits are in [integrations](docs/integrations.md).
+
+## Insights
+
+Insights need no setup. What is calculated, its limits and how to add a local language model are in
+[insights](docs/insights.md).
 
 ## Public API
 
@@ -153,7 +164,7 @@ packages/shared   Zod schemas and types shared by API and clients
 packages/config   Base TypeScript configuration
 prisma            Schema, migrations, seed
 tests/e2e         Playwright browser tests
-docs              Architecture, public API, integrations, database and security notes
+docs              Architecture, public API, integrations, insights, database and security notes
 ```
 
 ## Roadmap
@@ -163,7 +174,7 @@ docs              Architecture, public API, integrations, database and security 
 - [x] **3. Core product:** activities, analytics, demo mode, dashboards
 - [x] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
 - [x] **5. Developer platform:** public API v1, API keys, developer portal
-- [ ] **6. AI insights:** grounded assistant and weekly reports
+- [x] **6. Insights:** findings, questions and weekly reports, with an optional local model
 - [ ] **7. Ownership:** export, deletion, privacy controls, webhooks, custom dashboards
 - [ ] **8. Launch:** landing page, end-to-end tests, production images, deployment guide
 

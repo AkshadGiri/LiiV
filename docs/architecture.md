@@ -77,4 +77,8 @@ and dashboards always report the same numbers. Its contract is versioned separat
 **One endpoint list for the portal.** `PUBLIC_ENDPOINTS` in `@liiv/shared` drives the explorer. A test
 compares it with the generated OpenAPI document, so the portal cannot show an endpoint that does not exist.
 
+**Insights are calculated, not generated.** Rules find changes, patterns and links in the same numbers the
+dashboards show. A language model is optional, runs locally and may only reword results. Its text is discarded
+if it contains a number that was not calculated. See [insights](insights.md).
+
 **Navigation lists only what exists.** Sections are added to the sidebar when they are built.

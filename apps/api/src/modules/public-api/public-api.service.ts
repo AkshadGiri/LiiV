@@ -6,6 +6,7 @@ import {
   addDays,
   type CategoryAnalytics,
   type DateRange,
+  type Insights,
   type ListActivitiesQuery,
   localDate,
   type Period,
@@ -19,6 +20,7 @@ import type { Page } from '../../common/response.interceptor';
 import { PrismaService } from '../../database/prisma.service';
 import { ActivitiesService } from '../activities/activities.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { InsightsService } from '../insights/insights.service';
 import type { ApiKeyContext } from '../developer/api-key.service';
 
 const DEFAULT_DAYS = { day: 30, week: 84 };
@@ -30,6 +32,7 @@ export class PublicApiService {
     private readonly prisma: PrismaService,
     private readonly activities: ActivitiesService,
     private readonly analytics: AnalyticsService,
+    private readonly insightsService: InsightsService,
   ) {}
 
   async profile(userId: string): Promise<PublicProfile> {
@@ -85,6 +88,11 @@ export class PublicApiService {
   ): Promise<CategoryAnalytics> {
     const range = await this.rangeOf(userId, query, DEFAULT_DAYS.day);
     return this.analytics.category(userId, category, { ...range, granularity });
+  }
+
+  async insights({ userId, scopes }: ApiKeyContext, query: PublicRangeQuery): Promise<Insights> {
+    const range = await this.rangeOf(userId, query, DEFAULT_DAYS.day);
+    return this.insightsService.insights(userId, range, readableCategories(scopes));
   }
 
   private async rangeOf(
