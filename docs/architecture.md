@@ -81,4 +81,20 @@ compares it with the generated OpenAPI document, so the portal cannot show an en
 dashboards show. A language model is optional, runs locally and may only reword results. Its text is discarded
 if it contains a number that was not calculated. See [insights](insights.md).
 
+**Events follow the commit.** Services report what happened to `EventsService` after their transaction commits.
+It writes a notification and queues webhook deliveries. A failure there is logged and never undoes the work, so
+in rare cases, such as a crash at that moment, an event is not sent.
+
+**Webhook deliveries are rows first.** Like syncs, a delivery is stored before its job is queued, and the check
+every five minutes queues deliveries again whose job has vanished.
+
+**Privacy is enforced where data leaves.** `ApiKeyService` removes hidden categories from the permissions of a
+key, `WebhooksService` drops events about them, and `InsightsService` calculates the facts for a language model
+without them. The settings are read each time, so a change applies at once.
+
+**Exports are streamed.** Records are read in batches of 500, so the size of an account does not matter.
+
+**Dashboards store choices, not data.** A dashboard is a validated list of widgets. Each one asks the same
+endpoints as the built-in pages.
+
 **Navigation lists only what exists.** Sections are added to the sidebar when they are built.

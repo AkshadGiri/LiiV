@@ -1,23 +1,31 @@
 'use client';
 
-import type { NewApiKey } from '@liiv/shared';
 import { Dialog } from 'radix-ui';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { CopyButton } from './copy-button';
 
-/** Shows a new secret. The server stores only its hash, so this cannot be opened again. */
+/** Shows a new secret. The server never sends it again, so this cannot be opened twice. */
 export function SecretDialog({
-  created,
+  secret,
+  title,
+  description,
+  warning,
+  copyLabel,
+  action,
   onClose,
-  onTry,
 }: {
-  created: NewApiKey | null;
+  secret: string | null;
+  title: string;
+  description: string;
+  warning: string;
+  copyLabel: string;
+  action?: ReactNode;
   onClose: () => void;
-  onTry: () => void;
 }) {
   return (
-    <Dialog.Root open={created !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog.Root open={secret !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content
@@ -25,24 +33,17 @@ export function SecretDialog({
           onInteractOutside={(event) => event.preventDefault()}
           className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border bg-surface p-5 shadow-xl"
         >
-          <Dialog.Title className="text-base font-semibold">Save your API key</Dialog.Title>
-          <Dialog.Description className="text-muted">
-            This is the key for “{created?.name}”. Store it in a password manager or your app&apos;s
-            secret settings.
-          </Dialog.Description>
+          <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+          <Dialog.Description className="text-muted">{description}</Dialog.Description>
           <div className="flex items-center gap-3 rounded-md border bg-surface-muted p-3">
-            <code className="min-w-0 flex-1 text-xs break-all" data-testid="api-key-secret">
-              {created?.secret}
+            <code className="min-w-0 flex-1 text-xs break-all" data-testid="new-secret">
+              {secret}
             </code>
-            {created && <CopyButton text={created.secret} label="Copy API key" />}
+            {secret && <CopyButton text={secret} label={copyLabel} />}
           </div>
-          <Notice tone="warning">
-            LiiV shows this key only once. If you lose it, rotate the key to get a new one.
-          </Notice>
+          <Notice tone="warning">{warning}</Notice>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={onTry}>
-              Try it in the explorer
-            </Button>
+            {action}
             <Button onClick={onClose}>I saved it</Button>
           </div>
         </Dialog.Content>

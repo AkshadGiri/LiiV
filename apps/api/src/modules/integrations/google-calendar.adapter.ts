@@ -61,6 +61,8 @@ const eventsSchema = z.object({
 @Injectable()
 export class GoogleCalendarAdapter implements IntegrationAdapter {
   readonly id = 'google_calendar';
+  readonly name = 'Google Calendar';
+  readonly category = 'PRODUCTIVITY';
   readonly oauthProvider = 'google';
   private readonly oauth: OAuthEndpoints;
 

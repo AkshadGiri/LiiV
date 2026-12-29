@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   ACTIVITY_CATEGORIES,
+  CATEGORY_STATS,
   type ActivityCategory,
   addDays,
   type CategoryAnalytics,
@@ -19,15 +20,6 @@ import { PrismaService } from '../../database/prisma.service';
 import { AnalyticsCache } from './analytics.cache';
 import { AnalyticsRepository, type StatValues } from './analytics.repository';
 import { currentStreak, longestStreak } from './streaks';
-
-/** The order in which statistics are shown for each category. */
-const CATEGORY_STATS: Record<ActivityCategory, StatKey[]> = {
-  CODING: ['commits', 'activeDays', 'pullRequests', 'linesChanged'],
-  FITNESS: ['activeMinutes', 'workouts', 'distanceMeters', 'calories'],
-  SLEEP: ['avgSleepMinutes', 'avgSleepQuality', 'nights'],
-  READING: ['pagesRead', 'readingMinutes', 'readingSessions', 'activeDays'],
-  PRODUCTIVITY: ['focusMinutes', 'tasksCompleted', 'meetingMinutes', 'learningMinutes'],
-};
 
 /** The equally long period immediately before. */
 export function previousRange({ from, to }: DateRange): DateRange {

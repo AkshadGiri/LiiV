@@ -61,6 +61,9 @@ Its text is used only if every number in it also appears in those results and it
 notice numbers written as words ("doubled"), a correct number used for the wrong thing, or a cause implied
 in other words. Text from a model is therefore always labelled.
 
+Under **Settings → Privacy** you can keep categories from the model. They are left out of what it gets, and a
+question about one of them is answered by the rules.
+
 - Names that end in `:cloud` or `-cloud` are refused at start-up, because Ollama runs those models on its own servers.
 - `OLLAMA_URL` decides where the results are sent. Point it only at a computer you trust.
 - The model has 90 seconds to answer. After that, LiiV uses its own answer.

@@ -34,6 +34,8 @@ export const integrationSchema = z.object({
       lastSyncedAt: z.string().nullable(),
       nextSyncAt: z.string().nullable(),
       latestRun: syncRunSchema.nullable(),
+      /** Finished syncs in the last 30 days. */
+      recent: z.object({ succeeded: z.number(), failed: z.number() }),
     })
     .nullable(),
 });

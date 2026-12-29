@@ -10,11 +10,12 @@ import {
   SCOPE_LABELS,
 } from '@liiv/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { type FormEvent, useId, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
+import { ModalContent } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 import { api, errorMessage } from '@/lib/api';
 import { refreshDeveloper } from './queries';
@@ -28,29 +29,14 @@ export function CreateKeyButton({ onSecret }: { onSecret: (key: NewApiKey) => vo
       <Dialog.Trigger className={buttonVariants()}>
         <Plus aria-hidden /> Create key
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-surface p-5 shadow-xl"
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <Dialog.Title className="text-base font-semibold">Create API key</Dialog.Title>
-            <Dialog.Close
-              aria-label="Close"
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-            >
-              <X aria-hidden />
-            </Dialog.Close>
-          </div>
-          <CreateKeyForm
-            onCreated={(key) => {
-              setOpen(false);
-              onSecret(key);
-            }}
-          />
-        </Dialog.Content>
-      </Dialog.Portal>
+      <ModalContent title="Create API key">
+        <CreateKeyForm
+          onCreated={(key) => {
+            setOpen(false);
+            onSecret(key);
+          }}
+        />
+      </ModalContent>
     </Dialog.Root>
   );
 }

@@ -8,12 +8,13 @@ import {
   TYPE_LABELS,
 } from '@liiv/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/field';
+import { ModalContent } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 import { useAccount } from '@/hooks/use-account';
 import { api, ApiError, errorMessage } from '@/lib/api';
@@ -28,24 +29,9 @@ export function AddActivityButton({ category }: { category?: ActivityCategory })
       <Dialog.Trigger className={buttonVariants()}>
         <Plus aria-hidden /> Add entry
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-surface p-5 shadow-xl"
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <Dialog.Title className="text-base font-semibold">Add entry</Dialog.Title>
-            <Dialog.Close
-              aria-label="Close"
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-            >
-              <X aria-hidden />
-            </Dialog.Close>
-          </div>
-          <EntryForm types={entryTypesFor(category)} onSaved={() => setOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
+      <ModalContent title="Add entry">
+        <EntryForm types={entryTypesFor(category)} onSaved={() => setOpen(false)} />
+      </ModalContent>
     </Dialog.Root>
   );
 }

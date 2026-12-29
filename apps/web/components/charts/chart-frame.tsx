@@ -21,41 +21,47 @@ export function ChartFrame({
   return (
     <figure aria-label={label} className="min-w-0">
       <div className="h-64">{children}</div>
-      <details className="mt-3 text-xs">
-        <summary className="w-fit cursor-pointer text-muted hover:text-foreground">
-          View as table
-        </summary>
-        <div
-          className="mt-2 max-h-64 overflow-auto"
-          tabIndex={0}
-          role="region"
-          aria-label={`${label}, table`}
-        >
-          <table className="w-full tabular-nums">
-            <thead className="sticky top-0 bg-surface">
-              <tr>
-                {table.columns.map((column, index) => (
-                  <th key={column} scope="col" className={cellStyles(index)}>
-                    {column}
-                  </th>
+      <ChartTableView label={label} table={table} />
+    </figure>
+  );
+}
+
+export function ChartTableView({ label, table }: { label: string; table: ChartTable }) {
+  return (
+    <details className="mt-3 text-xs">
+      <summary className="w-fit cursor-pointer text-muted hover:text-foreground">
+        View as table
+      </summary>
+      <div
+        className="mt-2 max-h-64 overflow-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={`${label}, table`}
+      >
+        <table className="w-full tabular-nums">
+          <thead className="sticky top-0 bg-surface">
+            <tr>
+              {table.columns.map((column, index) => (
+                <th key={column} scope="col" className={cellStyles(index)}>
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map(({ key, cells }) => (
+              <tr key={key} className="border-t">
+                {cells.map((cell, index) => (
+                  <td key={table.columns[index]} className={cellStyles(index)}>
+                    {cell}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {table.rows.map(({ key, cells }) => (
-                <tr key={key} className="border-t">
-                  {cells.map((cell, index) => (
-                    <td key={table.columns[index]} className={cellStyles(index)}>
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </figure>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

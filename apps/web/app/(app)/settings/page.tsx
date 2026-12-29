@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { PageHeader, Section } from '@/components/ui/section';
+import { DeleteAccount } from '@/features/settings/delete-account';
+import { ExportData } from '@/features/settings/export-data';
 import { PasswordSettings } from '@/features/settings/password-settings';
+import { PrivacySettings } from '@/features/settings/privacy-settings';
 import { ProfileForm } from '@/features/settings/profile-form';
 import { RealAccountOnly } from '@/features/settings/real-account-only';
 import { SessionList } from '@/features/settings/session-list';
@@ -14,7 +17,7 @@ export default function SettingsPage() {
   const timezones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])];
   return (
     <>
-      <PageHeader title="Settings" description="Manage your account and how you sign in." />
+      <PageHeader title="Settings" description="Manage your account, your privacy and your data." />
       <Section
         title="Profile"
         description="Your timezone decides which day an activity counts for."
@@ -35,6 +38,20 @@ export default function SettingsPage() {
       <Section title="Active sessions" description="Browsers signed in to your account.">
         <SessionList />
       </Section>
+      <Section
+        title="Privacy"
+        description="Choose what other programs and an AI model may use. LiiV itself always shows you everything."
+      >
+        <PrivacySettings />
+      </Section>
+      <Section title="Export your data" description="Take a copy with you, whenever you want.">
+        <ExportData />
+      </Section>
+      <RealAccountOnly>
+        <Section title="Delete account" description="Removes you and all your data from LiiV.">
+          <DeleteAccount />
+        </Section>
+      </RealAccountOnly>
     </>
   );
 }

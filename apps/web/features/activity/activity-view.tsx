@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { controlStyles } from '@/components/ui/field';
 import { Panel } from '@/components/ui/panel';
 import { PageHeader } from '@/components/ui/section';
+import { ActivityCalendar } from '@/features/analytics/activity-calendar';
 import { RangePicker } from '@/features/range/range-picker';
 import { useDateRange } from '@/features/range/use-date-range';
 import { useUrlState } from '@/hooks/use-url-state';
@@ -28,6 +29,17 @@ export function ActivityView() {
         description="Everything in your vault, in order."
         actions={<AddActivityButton />}
       />
+      <Panel
+        title={`${category ? CATEGORIES[category].label : 'All records'}, last 52 weeks`}
+        className="mb-6"
+      >
+        <ActivityCalendar
+          category={category ?? null}
+          onSelect={(date) =>
+            update({ range: null, from: date, to: date, search: null, page: null })
+          }
+        />
+      </Panel>
       <div className="mb-4 flex flex-wrap items-start gap-2">
         <select
           aria-label="Category"

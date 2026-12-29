@@ -2,6 +2,7 @@
 
 import type { NewApiKey } from '@liiv/shared';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/section';
 import { TabView } from '@/components/ui/tabs';
 import { useAccount } from '@/hooks/use-account';
@@ -10,8 +11,9 @@ import { ApiKeys } from './api-keys';
 import { Explorer } from './explorer';
 import { SecretDialog } from './secret-dialog';
 import { Usage } from './usage';
+import { Webhooks } from './webhooks';
 
-const TABS = ['keys', 'explorer', 'usage'];
+const TABS = ['keys', 'webhooks', 'explorer', 'usage'];
 
 export function DeveloperContent() {
   const { data: account } = useAccount();
@@ -46,6 +48,7 @@ export function DeveloperContent() {
               />
             ),
           },
+          { value: 'webhooks', label: 'Webhooks', content: <Webhooks /> },
           {
             value: 'explorer',
             label: 'Explorer',
@@ -55,12 +58,23 @@ export function DeveloperContent() {
         ]}
       />
       <SecretDialog
-        created={created}
+        secret={created?.secret ?? null}
+        title="Save your API key"
+        description={`This is the key for “${created?.name}”. Store it in a password manager or your app's secret settings.`}
+        warning="LiiV shows this key only once. If you lose it, rotate the key to get a new one."
+        copyLabel="Copy API key"
         onClose={() => setCreated(null)}
-        onTry={() => {
-          setCreated(null);
-          open('explorer');
-        }}
+        action={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setCreated(null);
+              open('explorer');
+            }}
+          >
+            Try it in the explorer
+          </Button>
+        }
       />
     </>
   );

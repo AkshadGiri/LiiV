@@ -13,7 +13,7 @@ test('create a key, call the API with it, see the request and revoke the key', a
   await form.getByLabel('Name').fill('Home dashboard');
   await form.getByLabel('Profile').check();
   await form.getByRole('button', { name: 'Create key' }).click();
-  const secret = await page.getByTestId('api-key-secret').innerText();
+  const secret = await page.getByTestId('new-secret').innerText();
   expect(secret).toMatch(/^liiv_/);
 
   await page.getByRole('button', { name: 'Try it in the explorer' }).click();

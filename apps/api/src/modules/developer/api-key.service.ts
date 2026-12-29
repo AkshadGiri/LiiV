@@ -1,11 +1,13 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  ACTIVITY_CATEGORIES,
   type ApiKeyInfo,
   type ApiScope,
   apiScopeSchema,
   type CreateApiKeyInput,
   MAX_API_KEYS,
   type NewApiKey,
+  SCOPE_BY_CATEGORY,
 } from '@liiv/shared';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -25,7 +27,10 @@ type KeyRow = Prisma.ApiKeyGetPayload<{ include: typeof INCLUDE }>;
 export interface ApiKeyContext {
   keyId: string;
   userId: string;
+  /** What the key may read now. */
   scopes: ApiScope[];
+  /** Permissions of the key that the user's privacy settings hold back. */
+  blocked: ApiScope[];
 }
 
 const createSecret = () => {
@@ -107,13 +112,27 @@ export class ApiKeyService {
     if (!secret) return null;
     const key = await this.prisma.apiKey.findUnique({
       where: { tokenHash: hashToken(secret) },
-      include: { user: { select: { demoExpiresAt: true } } },
+      include: {
+        user: {
+          select: { demoExpiresAt: true, preference: { select: { apiCategories: true } } },
+        },
+      },
     });
     const now = new Date();
     if (!key || key.revokedAt) return null;
     if (key.expiresAt && key.expiresAt <= now) return null;
     if (key.user.demoExpiresAt && key.user.demoExpiresAt <= now) return null;
-    return { keyId: key.id, userId: key.userId, scopes: parseScopes(key.scopes) };
+    const open = key.user.preference?.apiCategories ?? [];
+    const hidden = ACTIVITY_CATEGORIES.filter((category) => !open.includes(category)).map(
+      (category) => SCOPE_BY_CATEGORY[category],
+    );
+    const granted = parseScopes(key.scopes);
+    return {
+      keyId: key.id,
+      userId: key.userId,
+      scopes: granted.filter((scope) => !hidden.includes(scope)),
+      blocked: granted.filter((scope) => hidden.includes(scope)),
+    };
   }
 }
 

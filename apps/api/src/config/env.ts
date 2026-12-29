@@ -38,6 +38,8 @@ const envSchema = z.object({
       message: 'must be a local model, because cloud models send your data to another company',
     }),
   ),
+  /** Lets webhooks reach http and private addresses. Only for a LiiV that nobody else can use. */
+  WEBHOOKS_ALLOW_LOCAL: z.stringbool().default(false),
   /** Set to false to run background jobs in a separate process. */
   RUN_WORKERS: z.stringbool().default(true),
   QUEUE_PREFIX: z.string().min(1).default('liiv'),

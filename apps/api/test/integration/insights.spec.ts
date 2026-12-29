@@ -8,6 +8,7 @@ import {
   type InsightSettings,
   lastFullWeek,
   localDate,
+  type Notifications,
   type Report,
 } from '@liiv/shared';
 import request from 'supertest';
@@ -266,5 +267,7 @@ describe('weekly reports', () => {
     await service.createDueReports();
     expect(await reportsOf(active)).toEqual(reports);
     expect(await reportsOf(empty)).toEqual([]);
+    const { items } = (await active.get('/api/notifications')).body.data as Notifications;
+    expect(items.map(({ title }) => title)).toEqual(waiting ? [] : ['Your weekly report is ready']);
   });
 });

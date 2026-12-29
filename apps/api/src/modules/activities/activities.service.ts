@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { Page } from '../../common/response.interceptor';
 import { PrismaService } from '../../database/prisma.service';
+import { EventsService } from '../events/events.service';
 import { ACTIVITY_INCLUDE, toActivityItem } from './activity.mapper';
 import { toRecord } from './activity.records';
 import { ActivityWriter } from './activity.writer';
@@ -19,6 +20,7 @@ export class ActivitiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly writer: ActivityWriter,
+    private readonly events: EventsService,
   ) {}
 
   async list(userId: string, query: ListActivitiesQuery): Promise<Page<ActivityItem>> {
@@ -58,7 +60,14 @@ export class ActivitiesService {
     const { insertedIds } = await this.writer.write(userId, [toRecord(input)], {
       sourceId: MANUAL_SOURCE,
     });
-    return this.get(userId, insertedIds[0]!);
+    const activity = await this.get(userId, insertedIds[0]!);
+    const { id, type, category } = activity;
+    await this.events.emit(userId, {
+      type: 'activity.created',
+      category,
+      data: { activityId: id, activityType: type, category },
+    });
+    return activity;
   }
 
   /** Imported records would return with the next sync, so only manual ones can be deleted. */

@@ -6,6 +6,8 @@ export default defineConfig({
   timeout: 45_000,
   // The first requests after a start are slower, because connections and caches are cold.
   expect: { timeout: 10_000 },
+  // More browsers at once make the app under test slower than the limits above.
+  workers: 3,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {

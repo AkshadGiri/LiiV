@@ -137,6 +137,8 @@ const toCredentials = (token: z.infer<typeof tokenSchema>): Credentials => ({
 @Injectable()
 export class GitHubAdapter implements IntegrationAdapter {
   readonly id = 'github';
+  readonly name = 'GitHub';
+  readonly category = 'CODING';
   readonly oauthProvider = 'github';
   private readonly endpoints: OAuthEndpoints;
 

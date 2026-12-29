@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ActivityItem, BookProgress, ImportInfo, Overview } from '@liiv/shared';
 import { PrismaService } from '../../src/database/prisma.service';
+import { ImportsService } from '../../src/modules/imports/imports.service';
 import { MaintenanceService } from '../../src/modules/maintenance/maintenance.service';
 import { createApp, type TestApp } from './create-app';
 
@@ -140,7 +141,8 @@ it('cleans up expired sessions and lost imports', async () => {
   });
   await prisma.session.updateMany({ where: { userId }, data: { expiresAt: past } });
   const maintenance = context.app.get(MaintenanceService);
-  await maintenance.syncDue();
+  // Not syncDue(): it would also sync the connections of tests that run at the same time.
+  await context.app.get(ImportsService).failLost();
   await maintenance.cleanUp();
   expect(await prisma.session.count({ where: { userId } })).toBe(0);
   expect(await prisma.import.findUniqueOrThrow({ where: { id: lost.id } })).toMatchObject({

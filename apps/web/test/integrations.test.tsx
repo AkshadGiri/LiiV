@@ -25,6 +25,7 @@ const connection: NonNullable<IntegrationInfo['connection']> = {
   lastSyncedAt: run.finishedAt,
   nextSyncAt: '2026-03-01T16:01:00.000Z',
   latestRun: run,
+  recent: { succeeded: 11, failed: 1 },
 };
 const github = (change: Partial<typeof connection> = {}): IntegrationInfo => ({
   id: 'github',

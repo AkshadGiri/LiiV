@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACTIVITY_CATEGORIES, activityCategorySchema } from './activity';
 
 export const PASSWORD_MIN_LENGTH = 10;
 
@@ -108,3 +109,29 @@ export const oauthErrorSchema = z.enum([
   'oauth_account_exists',
 ]);
 export type OAuthError = z.infer<typeof oauthErrorSchema>;
+
+// ─── Ownership ───────────────────────────────────────────────────────────────
+
+const categoryList = z
+  .array(activityCategorySchema)
+  .transform((categories) => ACTIVITY_CATEGORIES.filter((item) => categories.includes(item)));
+
+export const privacySchema = z.object({
+  /** Categories that API keys and webhooks may reveal, whatever a key is allowed to read. */
+  apiCategories: categoryList,
+  /** Categories whose results a language model may see, if the user switched one on. */
+  aiCategories: categoryList,
+});
+export type Privacy = z.infer<typeof privacySchema>;
+export const updatePrivacySchema = privacySchema.partial();
+
+export const exportFormatSchema = z.enum(['json', 'csv']);
+export type ExportFormat = z.infer<typeof exportFormatSchema>;
+
+export const deleteAccountSchema = z.object({
+  /** Typed by the user, so that nobody deletes an account by accident. */
+  email: emailSchema,
+  /** Required if the account has one. */
+  password: z.string().max(128).optional(),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

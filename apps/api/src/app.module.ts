@@ -17,8 +17,10 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { DashboardsModule } from './modules/dashboards/dashboards.module';
 import { DeveloperModule } from './modules/developer/developer.module';
 import { DemoModule } from './modules/demo/demo.module';
+import { EventsModule } from './modules/events/events.module';
 import { HealthModule } from './modules/health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { InsightsModule } from './modules/insights/insights.module';
@@ -53,6 +55,7 @@ export class AppModule {
         RedisModule,
         JobsModule,
         AuditModule,
+        EventsModule,
         AuthModule,
         AccountModule,
         AnalyticsModule,
@@ -61,6 +64,7 @@ export class AppModule {
         IntegrationsModule,
         ImportsModule,
         InsightsModule,
+        DashboardsModule,
         DeveloperModule,
         PublicApiModule,
         MaintenanceModule,

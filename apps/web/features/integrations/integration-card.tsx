@@ -9,7 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { invalidateActivityData } from '@/features/activity/invalidate';
 import { api, errorMessage } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { PROVIDERS } from './providers';
 import { isSyncing, refreshIntegrations } from './queries';
@@ -64,7 +64,9 @@ function Status({ integration }: { integration: IntegrationInfo }) {
       ? ['Reconnect needed', 'bg-danger']
       : isSyncing(integration)
         ? ['Syncing', 'bg-accent']
-        : ['Connected', 'bg-success'];
+        : connection.latestRun?.status === 'FAILED'
+          ? ['Last sync failed', 'bg-danger']
+          : ['Connected', 'bg-success'];
   return (
     <span className="flex items-center gap-2 text-xs text-muted" role="status">
       <span className={cn('size-2 rounded-full', dot)} aria-hidden />
@@ -117,7 +119,9 @@ function Connected({
   timezone: string;
 }) {
   const { id, available } = integration;
-  const { accountLabel, status, includesPrivate, lastSyncedAt, nextSyncAt, latestRun } = connection;
+  const { accountLabel, status, includesPrivate, lastSyncedAt, nextSyncAt, latestRun, recent } =
+    connection;
+  const finished = recent.succeeded + recent.failed;
   const client = useQueryClient();
   const syncing = isSyncing(integration);
   const [confirming, setConfirming] = useState(false);
@@ -132,13 +136,18 @@ function Connected({
 
   return (
     <>
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label="Account">
           {accountLabel}
           {includesPrivate && <span className="block text-xs text-muted">Private included</span>}
         </Fact>
         <Fact label="Last synced">{when(lastSyncedAt, 'Not yet')}</Fact>
         <Fact label="Next sync">{active ? when(nextSyncAt, 'Not planned') : 'Paused'}</Fact>
+        <Fact label="Last 30 days">
+          {finished === 0
+            ? 'No finished syncs'
+            : `${formatNumber(recent.succeeded)} of ${formatNumber(finished)} syncs worked`}
+        </Fact>
       </dl>
       {latestRun?.message && (
         <Notice tone={syncing ? 'warning' : 'danger'}>{latestRun.message}</Notice>

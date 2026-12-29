@@ -1,4 +1,4 @@
-import type { IntegrationId, OAuthProviderId } from '@liiv/shared';
+import type { ActivityCategory, IntegrationId, OAuthProviderId } from '@liiv/shared';
 import { z } from 'zod';
 import type { ActivityRecord } from '../activities/activity.records';
 import type { OAuthClient } from '../auth/oauth/oauth.providers';
@@ -43,6 +43,9 @@ export class MissingScopeError extends Error {}
  */
 export interface IntegrationAdapter {
   readonly id: IntegrationId;
+  readonly name: string;
+  /** What its records are about. */
+  readonly category: ActivityCategory;
   /** The OAuth app whose credentials are used. */
   readonly oauthProvider: OAuthProviderId;
   /** Provider-specific parameters of the consent page, including the scope. */

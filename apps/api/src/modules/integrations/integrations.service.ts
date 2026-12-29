@@ -13,7 +13,7 @@ import {
   type IntegrationInfo,
   type SyncRunInfo,
 } from '@liiv/shared';
-import type { Integration, SyncRun } from '@prisma/client';
+import type { Integration, JobStatus, SyncRun } from '@prisma/client';
 import { z } from 'zod';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
@@ -28,6 +28,7 @@ import { type ConnectedAccount, MissingScopeError } from './integration.adapter'
 import { SyncService } from './sync.service';
 
 const RUN_HISTORY = 20;
+const HEALTH_DAYS = 30;
 const pendingSchema = z.object({ userId: z.string(), includePrivate: z.boolean() });
 
 /** An expected failure that the integrations page explains to the user. */
@@ -58,6 +59,17 @@ export class IntegrationsService {
       where: { userId },
       include: { runs: { orderBy: { createdAt: 'desc' }, take: 1 } },
     });
+    const outcomes = await this.prisma.syncRun.groupBy({
+      by: ['integrationId', 'status'],
+      where: {
+        integration: { userId },
+        finishedAt: { gte: new Date(Date.now() - HEALTH_DAYS * 86_400_000) },
+      },
+      _count: true,
+    });
+    const countOf = (integrationId: string, status: JobStatus) =>
+      outcomes.find((row) => row.integrationId === integrationId && row.status === status)
+        ?._count ?? 0;
     return integrationIdSchema.options.map((id) => {
       const row = rows.find(({ provider }) => provider === toProvider(id));
       return {
@@ -72,6 +84,10 @@ export class IntegrationsService {
               lastSyncedAt: row.lastSyncedAt?.toISOString() ?? null,
               nextSyncAt: row.nextSyncAt?.toISOString() ?? null,
               latestRun: row.runs[0] ? toRunInfo(row.runs[0]) : null,
+              recent: {
+                succeeded: countOf(row.id, 'SUCCEEDED'),
+                failed: countOf(row.id, 'FAILED'),
+              },
             }
           : null,
       };

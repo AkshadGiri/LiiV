@@ -55,6 +55,9 @@ The `/activities` and `/insights` endpoints need at least one category and retur
 Asking for another category explicitly returns 403. A record in another category returns 404, as if it did
 not exist.
 
+The [privacy settings](security.md#privacy-controls) of the account go first: a category that is hidden from
+programs cannot be read by any key, and asking for it returns 403.
+
 ## Endpoints
 
 All endpoints use `GET`.
@@ -119,7 +122,7 @@ different from `0`. Records with `source.isSimulated` set to `true` are demo dat
 | ------ | -------------------------------------------------------------------- |
 | 422    | A parameter is invalid. `error.details` names it                     |
 | 401    | The key is missing, unknown, expired or revoked                      |
-| 403    | The key lacks the permission                                         |
+| 403    | The key lacks the permission, or the privacy settings forbid it      |
 | 404    | The record does not exist, or the key cannot read its category       |
 | 429    | Too many requests. Wait for the number of seconds in `retry-after`   |
 | 503    | Rate limiting is unavailable, so LiiV refuses the request. Try later |
@@ -136,6 +139,10 @@ Each key can make 120 requests per minute. Responses to a valid key include `x-r
 The portal shows requests per day and the latest 50 requests. LiiV keeps the path, status, duration and
 request ID for 30 days, but never query strings or response contents. Requests refused with 429, or without
 a valid key, are not listed.
+
+## Webhooks
+
+To be told when something happens instead of asking repeatedly, see [webhooks](webhooks.md).
 
 ## Versioning
 

@@ -58,6 +58,19 @@ export async function api<T = null>(path: string, options: RequestOptions = {}):
   return readResponse<T>(await send(path, options));
 }
 
+/** Saves a response as a file. A link would show an error of the server as a page. */
+export async function download(path: string): Promise<void> {
+  const response = await send(path, {});
+  if (!response.ok) await readEnvelope(response);
+  const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name ?? 'liiv-export';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export interface PageOf<T> {
   items: T[];
   pagination: Pagination;

@@ -52,6 +52,36 @@ This covers what is implemented today.
 - Failures are logged without the question or the answer.
 - Questions stay in the history until the user clears it. They are not deleted automatically.
 
+## Privacy controls
+
+Under **Settings → Privacy**, each user chooses per category:
+
+- **API and webhooks:** API keys cannot read the other categories, whatever their permissions, and no events about
+  them are sent. This applies to the next request of existing keys.
+- **AI model:** the other categories are left out of what a model receives. A question about one of them is
+  answered by the rules. The model still gets the wording of any other question.
+
+These settings do not change what the user sees in LiiV.
+
+## Export and deletion
+
+- An export holds everything stored about the user except secrets: no password or key hashes, provider tokens or
+  webhook secrets. It is limited to 10 per hour per IP.
+- In CSV files, text that a spreadsheet would run as a formula gets a leading apostrophe.
+- Deleting an account needs its email address and, if it has one, its password. All rows are deleted in one
+  transaction. Then providers are asked to revoke access. If one does not respond, LiiV's copy of the token is
+  still gone, and the user can remove the access at the provider.
+- Audit entries stay without a reference to the user. Backups that the operator made are not changed.
+
+## Webhooks
+
+- Users choose the address, so LiiV connects only to public addresses over HTTPS. The address is checked when the
+  connection is made, not only when it is saved, so a changed DNS answer does not help an attacker. Redirects are
+  not followed and response bodies are not read.
+- `WEBHOOKS_ALLOW_LOCAL=true` switches these checks off. Use it only for a LiiV that nobody else can use.
+- Messages are signed with a secret per webhook, which is stored encrypted and shown once.
+- Demo workspaces cannot add webhooks, because anyone can start one.
+
 ## Requests
 
 - State-changing requests must come from `WEB_ORIGIN`.
@@ -69,8 +99,8 @@ This covers what is implemented today.
 
 ## Clean-up
 
-Every hour, LiiV deletes expired sessions, email tokens and demo workspaces, and API requests and revoked
-keys older than 30 days.
+Every hour, LiiV deletes expired sessions, email tokens and demo workspaces, and API requests, webhook deliveries and
+revoked keys older than 30 days, and notifications older than 90 days.
 
 ## Known limitations
 
@@ -80,4 +110,5 @@ keys older than 30 days.
   requests still cost a database lookup.
 - There is no two-factor authentication.
 - The web app does not send a Content-Security-Policy yet.
-- There is no built-in rotation of `ENCRYPTION_KEY`. After a change, users must reconnect their accounts.
+- There is no built-in rotation of `ENCRYPTION_KEY`. After a change, users must reconnect their
+  accounts and add their webhooks again.

@@ -102,6 +102,11 @@ export class ApiKeyGuard implements CanActivate {
         ? readableCategories(key.scopes).length > 0
         : scope !== undefined && key.scopes.includes(scope);
     if (!granted) {
+      if (
+        scope === 'any-category' ? key.blocked.length > 0 : scope && key.blocked.includes(scope)
+      ) {
+        throw new ForbiddenException('The privacy settings of this account do not allow this.');
+      }
       const needed = scope === 'any-category' ? 'at least one category' : `"${scope}"`;
       throw new ForbiddenException(`This API key needs permission for ${needed}.`);
     }

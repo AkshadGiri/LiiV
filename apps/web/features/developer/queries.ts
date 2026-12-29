@@ -1,4 +1,4 @@
-import type { ApiKeyInfo, ApiUsage } from '@liiv/shared';
+import type { ApiKeyInfo, ApiUsage, DeliveryInfo, WebhookInfo } from '@liiv/shared';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -19,6 +19,21 @@ export const useApiUsage = () =>
     queryFn: () => api<ApiUsage>('/developer/usage'),
     staleTime: 0,
     // A request is recorded just after its response, so the first answer can miss the latest one.
+    refetchInterval: USAGE_POLL_MS,
+  });
+
+export const useWebhooks = () =>
+  useQuery({
+    queryKey: [...DEVELOPER_KEY, 'webhooks'],
+    queryFn: () => api<WebhookInfo[]>('/developer/webhooks'),
+    staleTime: 0,
+  });
+
+export const useDeliveries = (id: string) =>
+  useQuery({
+    queryKey: [...DEVELOPER_KEY, 'webhooks', id, 'deliveries'],
+    queryFn: () => api<DeliveryInfo[]>(`/developer/webhooks/${id}/deliveries`),
+    staleTime: 0,
     refetchInterval: USAGE_POLL_MS,
   });
 

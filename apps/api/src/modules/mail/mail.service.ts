@@ -50,6 +50,14 @@ export class MailService {
     });
   }
 
+  async sendAccountDeleted(to: string): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Your LiiV account was deleted',
+      text: 'Your LiiV account and all records in it were deleted, as requested in your settings. This cannot be undone.\n\nIf this was not you, someone had access to your account. Change that password anywhere else you use it.',
+    });
+  }
+
   /** Delivery problems are logged without the recipient or link and never fail the request. */
   private async send(message: MailMessage): Promise<void> {
     if (!this.transport) {

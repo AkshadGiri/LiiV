@@ -6,12 +6,18 @@ LiiV is a personal data platform. It collects coding, fitness, sleep, reading an
 records from separate sources and normalizes them into one store you own, with dashboards and a
 public API over it.
 
-> **Status: phase 6 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
-> activity by hand, explore it all in dashboards, ask questions about it and read it through the public
-> API. Data export and account deletion are not built yet. See the [roadmap](#roadmap).
+> **Status: phase 7 of 8.** You can connect GitHub and Google Calendar, import CSV files, record
+> activity by hand, explore it all in dashboards, ask questions about it, read it through the public API, and
+> export or delete everything. The landing page and deployment guide are not built yet. See the
+> [roadmap](#roadmap).
 
 ## What works today
 
+- Export of everything as JSON, or of all records as CSV, and account deletion that takes effect at once
+- Privacy controls: choose per category what API keys and webhooks, and an AI model, may use
+- Custom dashboards from five kinds of widgets, and a calendar of the last 52 weeks
+- Signed webhooks for imports, syncs, reports and manual entries, with retries and a delivery log
+- Notifications in the app about failed syncs, finished imports, weekly reports and expiring keys
 - Insights: changes, weekday patterns and links between habits, each with its period and sources
 - Questions about your records in plain English, and a weekly report every Monday. Fixed rules write both,
   free and without AI. A local [Ollama](https://ollama.com) model can word them if you want. Automated
@@ -58,7 +64,7 @@ flowchart LR
 ```
 
 Details and reasoning: [architecture](docs/architecture.md) · [integrations](docs/integrations.md) ·
-[insights](docs/insights.md) · [public API](docs/api.md) · [database](docs/database.md) · [security](docs/security.md)
+[insights](docs/insights.md) · [public API](docs/api.md) · [webhooks](docs/webhooks.md) · [database](docs/database.md) · [security](docs/security.md)
 
 | Area    | Choice                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------- |
@@ -90,21 +96,22 @@ npm run dev
 
 ### Environment variables
 
-| Variable                                   | Purpose                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`, `REDIS_URL`                | Connection strings (required)                                                 |
-| `WEB_ORIGIN`                               | The one browser origin allowed by CORS (required)                             |
-| `API_PORT`                                 | API port, default `4000`                                                      |
-| `TRUST_PROXY_HOPS`                         | Trusted proxies in front of the API: `1` behind the web app, default `0`      |
-| `LOG_LEVEL`                                | Pino log level, default `info`                                                |
-| `SMTP_URL`, `MAIL_FROM`                    | Outgoing mail. Without `SMTP_URL`, no mail is sent                            |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in and Google Calendar                                     |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enable GitHub sign-in and the GitHub integration                              |
-| `ENCRYPTION_KEY`                           | Encrypts provider tokens: 32 bytes in base64. Integrations are off without it |
-| `OLLAMA_URL`, `OLLAMA_MODEL`               | Optional local language model. Insights work without it                       |
-| `RUN_WORKERS`                              | `false` stops this API process from running background jobs, default `true`   |
-| `QUEUE_PREFIX`                             | Redis key prefix for jobs. Change it only if installations share a Redis      |
-| `API_INTERNAL_URL`                         | Where the web server reaches the API. Read at build time for the proxy        |
+| Variable                                   | Purpose                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `DATABASE_URL`, `REDIS_URL`                | Connection strings (required)                                                             |
+| `WEB_ORIGIN`                               | The one browser origin allowed by CORS (required)                                         |
+| `API_PORT`                                 | API port, default `4000`                                                                  |
+| `TRUST_PROXY_HOPS`                         | Trusted proxies in front of the API: `1` behind the web app, default `0`                  |
+| `LOG_LEVEL`                                | Pino log level, default `info`                                                            |
+| `SMTP_URL`, `MAIL_FROM`                    | Outgoing mail. Without `SMTP_URL`, no mail is sent                                        |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in and Google Calendar                                                 |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enable GitHub sign-in and the GitHub integration                                          |
+| `ENCRYPTION_KEY`                           | Encrypts provider tokens and webhook secrets: 32 bytes in base64. Both are off without it |
+| `OLLAMA_URL`, `OLLAMA_MODEL`               | Optional local language model. Insights work without it                                   |
+| `WEBHOOKS_ALLOW_LOCAL`                     | `true` lets webhooks reach private addresses. Only for a LiiV you use alone               |
+| `RUN_WORKERS`                              | `false` stops this API process from running background jobs, default `true`               |
+| `QUEUE_PREFIX`                             | Redis key prefix for jobs. Change it only if installations share a Redis                  |
+| `API_INTERNAL_URL`                         | Where the web server reaches the API. Read at build time for the proxy                    |
 
 ### Google and GitHub
 
@@ -139,7 +146,8 @@ curl "http://localhost:3000/api/v1/activities/daily" \
   -H "Authorization: Bearer $LIIV_API_KEY"
 ```
 
-Permissions, endpoints, limits and errors are in [public API](docs/api.md).
+Permissions, endpoints, limits and errors are in [public API](docs/api.md). To be told when something happens,
+add a [webhook](docs/webhooks.md).
 
 ## Commands
 
@@ -164,7 +172,7 @@ packages/shared   Zod schemas and types shared by API and clients
 packages/config   Base TypeScript configuration
 prisma            Schema, migrations, seed
 tests/e2e         Playwright browser tests
-docs              Architecture, public API, integrations, insights, database and security notes
+docs              Architecture, public API, webhooks, integrations, insights, database and security notes
 ```
 
 ## Roadmap
@@ -175,7 +183,7 @@ docs              Architecture, public API, integrations, insights, database and
 - [x] **4. Integrations:** GitHub, Google Calendar, CSV import, background jobs
 - [x] **5. Developer platform:** public API v1, API keys, developer portal
 - [x] **6. Insights:** findings, questions and weekly reports, with an optional local model
-- [ ] **7. Ownership:** export, deletion, privacy controls, webhooks, custom dashboards
+- [x] **7. Ownership:** export, deletion, privacy controls, webhooks, custom dashboards, notifications
 - [ ] **8. Launch:** landing page, end-to-end tests, production images, deployment guide
 
 ## Troubleshooting

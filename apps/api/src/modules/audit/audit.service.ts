@@ -4,6 +4,10 @@ import { PrismaService } from '../../database/prisma.service';
 export type AuditAction =
   | 'account.created'
   | 'account.updated'
+  | 'account.exported'
+  | 'account.deleted'
+  | 'webhook.created'
+  | 'webhook.deleted'
   | 'integration.connected'
   | 'integration.disconnected'
   | 'api_key.created'
@@ -25,7 +29,7 @@ export class AuditService {
 
   /** Audit rows outlive the account, so metadata must never contain personal data. */
   async record(
-    userId: string,
+    userId: string | null,
     action: AuditAction,
     metadata: Record<string, string | number | boolean> = {},
   ): Promise<void> {

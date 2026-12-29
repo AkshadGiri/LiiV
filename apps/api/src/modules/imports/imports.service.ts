@@ -14,6 +14,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { type JobContext, JobsService, PermanentJobError } from '../../jobs/jobs.service';
 import { ActivityWriter } from '../activities/activity.writer';
 import { AuditService } from '../audit/audit.service';
+import { EventsService } from '../events/events.service';
 import { CsvFileError, parseCsv } from './csv.parser';
 
 const JOB = 'import';
@@ -42,6 +43,7 @@ export class ImportsService implements OnModuleInit {
     private readonly jobs: JobsService,
     private readonly writer: ActivityWriter,
     private readonly audit: AuditService,
+    private readonly events: EventsService,
   ) {}
 
   onModuleInit(): void {
@@ -137,11 +139,13 @@ export class ImportsService implements OnModuleInit {
   private async store(row: Import, content: string, timezone: string): Promise<void> {
     const kind = row.kind.toLowerCase() as ImportKind;
     const { records, invalid, errors } = parseCsv(kind, content, timezone);
+    let imported = 0;
     await this.writer.write(row.userId, records, {
       sourceId: 'csv',
       importId: row.id,
       // Commits with the records, so a retry can never count its own work as duplicates.
       after: async (tx, { created, unchanged }) => {
+        imported = created;
         await tx.import.update({
           where: { id: row.id },
           data: {
@@ -155,6 +159,20 @@ export class ImportsService implements OnModuleInit {
         });
       },
     });
+    await this.events.emit(
+      row.userId,
+      {
+        type: 'import.completed',
+        category: row.kind,
+        data: { importId: row.id, kind, imported, invalid },
+      },
+      {
+        tone: 'INFO',
+        title: 'Import finished',
+        detail: `${row.fileName}: ${imported} added, ${invalid} not readable.`,
+        href: '/integrations',
+      },
+    );
   }
 
   private async fail(id: string, message: string): Promise<void> {

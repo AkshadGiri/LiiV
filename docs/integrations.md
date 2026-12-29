@@ -25,6 +25,9 @@ Setup steps are in the [README](../README.md#google-and-github).
 | Access withdrawn or key changed | The integration asks to be reconnected. Imported records stay |
 | Disconnected during a sync      | The sync stops and stores nothing more                        |
 
+Each card shows how many syncs of the last 30 days worked. The bell in the top bar tells you when a sync starts to
+fail, when an account must be reconnected and when an import has finished.
+
 Disconnecting keeps the imported records unless you choose to delete them.
 
 ### Limits

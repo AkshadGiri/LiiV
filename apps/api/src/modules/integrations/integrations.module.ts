@@ -23,6 +23,6 @@ import { SyncService } from './sync.service';
     SyncService,
     { provide: INTEGRATION_ENDPOINTS, useValue: DEFAULT_INTEGRATION_ENDPOINTS },
   ],
-  exports: [SyncService],
+  exports: [ConnectionService, SyncService],
 })
 export class IntegrationsModule {}

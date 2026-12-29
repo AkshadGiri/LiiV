@@ -26,6 +26,10 @@ erDiagram
   ApiKey ||--o{ ApiRequest : made
   User ||--o{ InsightAnswer : asked
   User ||--o{ InsightReport : "summarized by"
+  User ||--o{ Dashboard : arranges
+  User ||--o{ Webhook : adds
+  Webhook ||--o{ WebhookDelivery : sends
+  User ||--o{ Notification : receives
   Book |o--o{ ReadingSession : "read in"
 ```
 
@@ -60,6 +64,15 @@ columns instead of JSON.
 - `insight_answers` holds each question with its answer, until the user clears the history.
 - `insight_reports` holds one weekly report per user and week. Both keep their result as JSON that is
   validated when read, because it is a snapshot and never queried by its contents.
+
+## Dashboards, webhooks and notifications
+
+- `dashboards.widgets` is JSON that is validated when written and read. It holds choices, never results.
+- `webhooks.secret` is encrypted, not hashed, because LiiV needs it to sign messages. `failures` counts
+  deliveries in a row that were given up.
+- `webhook_deliveries` is the record of every message. Rows are deleted after 30 days.
+- `notifications.key` is unique per user, for messages that must appear only once. Rows are deleted after 90 days.
+- `user_preferences.api_categories` and `ai_categories` hold the privacy settings.
 
 ## Rules
 

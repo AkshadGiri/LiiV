@@ -6,6 +6,7 @@ import { Dialog } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 import { Wordmark } from '@/components/brand/wordmark';
 import { buttonVariants } from '@/components/ui/button';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { DemoBanner } from './demo-banner';
 import { NavLinks } from './nav-links';
 import { SearchBox } from './search-box';
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MobileNav />
           <SearchBox />
           <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
             <ThemeToggle />
             <UserMenu />
           </div>

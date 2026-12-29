@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { activityCategorySchema } from './activity';
+import { type ActivityCategory, activityCategorySchema } from './activity';
 import { daysBetween } from './time';
 
 export const MAX_RANGE_DAYS = 366;
@@ -48,6 +48,15 @@ export const STAT_KEYS = [
   'learningMinutes',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
+
+/** The order in which statistics are shown for each category. */
+export const CATEGORY_STATS: Record<ActivityCategory, StatKey[]> = {
+  CODING: ['commits', 'activeDays', 'pullRequests', 'linesChanged'],
+  FITNESS: ['activeMinutes', 'workouts', 'distanceMeters', 'calories'],
+  SLEEP: ['avgSleepMinutes', 'avgSleepQuality', 'nights'],
+  READING: ['pagesRead', 'readingMinutes', 'readingSessions', 'activeDays'],
+  PRODUCTIVITY: ['focusMinutes', 'tasksCompleted', 'meetingMinutes', 'learningMinutes'],
+};
 
 /** `value` is null when nothing was recorded that could answer it, which is not the same as zero. */
 export const statSchema = z.object({

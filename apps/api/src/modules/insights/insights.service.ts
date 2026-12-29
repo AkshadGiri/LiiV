@@ -9,6 +9,7 @@ import {
   INSIGHT_DAILY_LIMIT,
   type Insights,
   type InsightSettings,
+  type InsightSource,
   lastFullWeek,
   localDate,
   type Report,
@@ -20,6 +21,7 @@ import { RateLimitService } from '../../common/rate-limit.service';
 import { PrismaService } from '../../database/prisma.service';
 import { AnalyticsCache } from '../analytics/analytics.cache';
 import { AnalyticsService, previousRange } from '../analytics/analytics.service';
+import { EventsService } from '../events/events.service';
 import { answerFacts } from './answer';
 import { buildFindings, describeRange, describeStat, type InsightData } from './findings';
 import { InsightsRepository } from './insights.repository';
@@ -49,6 +51,7 @@ export class InsightsService {
     private readonly analytics: AnalyticsService,
     private readonly cache: AnalyticsCache,
     private readonly limiter: RateLimitService,
+    private readonly events: EventsService,
     @Inject(LANGUAGE_MODEL) private readonly model: LanguageModel | null,
   ) {}
 
@@ -76,20 +79,30 @@ export class InsightsService {
 
   async ask(userId: string, question: string): Promise<Answer> {
     await this.limiter.consume(LIMIT, userId);
-    const { timezone } = await this.preference(userId);
+    const { timezone, aiCategories } = await this.preference(userId);
     const parsed = parseQuestion(question, localDate(new Date(), timezone));
     const { data, sources } = await this.load(userId, parsed.range, [...ACTIVITY_CATEGORIES]);
-    const { answer, facts, categories } = answerFacts(parsed, data);
+    const { answer, categories } = answerFacts(parsed, data);
+    const general = parsed.topic === 'summary' || parsed.topic === 'unknown';
+    // A general question can be answered without the private categories, a specific one cannot.
+    const mayUseModel = general || categories.every((category) => aiCategories.includes(category));
     const { text, ...writer } = await this.write(
       userId,
       answer,
-      [`Period: ${describeRange(parsed.range)}.`, ...facts],
+      async () => {
+        if (!mayUseModel) return null;
+        const { data: open } = await this.load(userId, parsed.range, aiCategories);
+        return [`Period: ${describeRange(parsed.range)}.`, ...answerFacts(parsed, open).facts];
+      },
       `QUESTION: ${question}`,
     );
+    const used = writer.writtenBy === 'model' ? aiCategories : categories;
     const content: AnswerContent = {
       answer: text,
       range: parsed.range,
-      sources: sources.filter(({ category }) => categories.includes(category)),
+      sources: sources.filter(
+        ({ category }) => categories.includes(category) && used.includes(category),
+      ),
       ...writer,
     };
     return toAnswer(
@@ -122,7 +135,7 @@ export class InsightsService {
   /** Writes the report for the last full week, replacing an earlier version. */
   async createReport(userId: string): Promise<Report> {
     await this.limiter.consume(LIMIT, userId);
-    const report = await this.writeReport(userId);
+    const report = await this.writeReport(userId, false);
     if (!report) throw new ConflictException('Nothing was recorded last week.');
     return report;
   }
@@ -131,40 +144,33 @@ export class InsightsService {
   async createDueReports(): Promise<void> {
     for (const userId of await this.repository.usersWithoutReport(REPORTS_PER_RUN)) {
       try {
-        await this.writeReport(userId);
+        await this.writeReport(userId, true);
       } catch (error) {
         this.logger.warn(`Report not written (${error instanceof Error ? error.name : ''})`);
       }
     }
   }
 
-  private async writeReport(userId: string): Promise<Report | null> {
-    const { timezone } = await this.preference(userId);
+  private async writeReport(userId: string, notify: boolean): Promise<Report | null> {
+    const { timezone, aiCategories } = await this.preference(userId);
     const range = lastFullWeek(localDate(new Date(), timezone));
     const { data, sources } = await this.load(userId, range, [...ACTIVITY_CATEGORIES]);
     if (sources.length === 0) return null;
-    const findings = buildFindings(data);
-    // A category without records in either week has nothing to report.
-    const stats = data.categories
-      .filter(({ category }) => data.records[category])
-      .map((category) => category.stats[0]!);
-    const total = sources.reduce((sum, { records }) => sum + records, 0);
-    const summary = [
-      `You added ${total} ${total === 1 ? 'record' : 'records'} on ${data.activeDays.length} of 7 days.`,
-      ...findings
-        .filter(({ kind }) => kind === 'change')
-        .slice(0, 2)
-        .map(({ title, detail }) => `${title}: ${detail}`),
-    ].join(' ');
+    const { findings, stats, summary } = summarizeWeek(data, sources);
     const { text, ...writer } = await this.write(
       userId,
       summary,
-      [
-        `Week: ${describeRange(range)}.`,
-        summary,
-        ...stats.map((stat) => describeStat(stat, data.previousRange)),
-        ...findings.map(({ title, detail }) => `${title}. ${detail}`),
-      ],
+      async () => {
+        const open = await this.load(userId, range, aiCategories);
+        if (open.sources.length === 0) return null;
+        const week = summarizeWeek(open.data, open.sources);
+        return [
+          `Week: ${describeRange(range)}.`,
+          week.summary,
+          ...week.stats.map((stat) => describeStat(stat, data.previousRange)),
+          ...week.findings.map(({ title, detail }) => `${title}. ${detail}`),
+        ];
+      },
       'TASK: Summarize the week for a weekly report.',
     );
     const content: ReportContent = {
@@ -182,6 +188,18 @@ export class InsightsService {
       create: { userId, weekStart, content },
       update: { content, createdAt: new Date() },
     });
+    await this.events.emit(
+      userId,
+      { type: 'report.created', data: { reportId: row.id, weekStart: range.from } },
+      notify
+        ? {
+            tone: 'INFO',
+            title: 'Your weekly report is ready',
+            detail: describeRange(range),
+            href: '/insights?tab=reports',
+          }
+        : undefined,
+    );
     return toReport(row);
   }
 
@@ -189,13 +207,16 @@ export class InsightsService {
   private async write(
     userId: string,
     fallback: string,
-    facts: string[],
+    /** Null when the privacy settings leave nothing that the model could use. */
+    factsForModel: () => Promise<string[] | null>,
     task: string,
   ): Promise<Writer & { text: string }> {
     const rules = { text: fallback, writtenBy: 'rules' as const, model: null };
     if (!this.model || !(await this.preference(userId)).aiEnabled) {
       return { ...rules, modelRejected: false };
     }
+    const facts = await factsForModel();
+    if (!facts) return { ...rules, modelRejected: false };
     const context = facts.map((fact) => `- ${fact}`).join('\n');
     const text = await this.model.write(RULES, `FACTS:\n${context}\n\n${task}`);
     if (text === null || !isSupported(text, context)) return { ...rules, modelRejected: true };
@@ -237,6 +258,23 @@ export class InsightsService {
   private preference(userId: string) {
     return this.prisma.userPreference.findUniqueOrThrow({ where: { userId } });
   }
+}
+
+function summarizeWeek(data: InsightData, sources: InsightSource[]) {
+  const findings = buildFindings(data);
+  // A category without records in either week has nothing to report.
+  const stats = data.categories
+    .filter(({ category }) => data.records[category])
+    .map((category) => category.stats[0]!);
+  const total = sources.reduce((sum, { records }) => sum + records, 0);
+  const summary = [
+    `You added ${total} ${total === 1 ? 'record' : 'records'} on ${data.activeDays.length} of 7 days.`,
+    ...findings
+      .filter(({ kind }) => kind === 'change')
+      .slice(0, 2)
+      .map(({ title, detail }) => `${title}: ${detail}`),
+  ].join(' ');
+  return { findings, stats, summary };
 }
 
 const toAnswer = ({ id, question, content, createdAt }: InsightAnswer): Answer => ({

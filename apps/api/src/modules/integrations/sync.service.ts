@@ -5,7 +5,8 @@ import { isUniqueViolation } from '../../common/prisma-errors';
 import { PrismaService } from '../../database/prisma.service';
 import { type JobContext, JobsService, PermanentJobError } from '../../jobs/jobs.service';
 import { ActivityWriter } from '../activities/activity.writer';
-import { ConnectionService } from './connection.service';
+import { EventsService } from '../events/events.service';
+import { ConnectionService, toId } from './connection.service';
 import {
   ProviderRejectedError,
   ProviderUnavailableError,
@@ -33,6 +34,7 @@ export class SyncService implements OnModuleInit {
     private readonly jobs: JobsService,
     private readonly writer: ActivityWriter,
     private readonly connections: ConnectionService,
+    private readonly events: EventsService,
   ) {}
 
   onModuleInit(): void {
@@ -153,6 +155,14 @@ export class SyncService implements OnModuleInit {
         data: { status: 'SUCCEEDED', activeKey: null, finishedAt: new Date(), message: null },
       }),
     ]);
+    const finished = await this.prisma.syncRun.findUnique({ where: { id: run.id } });
+    if (!finished) return;
+    const { created, updated, deleted } = finished;
+    await this.events.emit(integration.userId, {
+      type: 'sync.completed',
+      category: adapter.category,
+      data: { provider: adapter.id, runId: run.id, created, updated, deleted },
+    });
   }
 
   private async handleFailure(
@@ -176,7 +186,9 @@ export class SyncService implements OnModuleInit {
         where: { id: integration.id },
         data: { status: 'NEEDS_REAUTH', nextSyncAt: null },
       });
-      await this.finish(run.id, 'FAILED', 'Access was withdrawn or has expired. Please reconnect.');
+      const message = 'Access was withdrawn or has expired. Please reconnect.';
+      await this.finish(run.id, 'FAILED', message);
+      await this.tellAboutFailure(run, message, true);
       throw new PermanentJobError('Reauthorization required');
     }
 
@@ -197,14 +209,41 @@ export class SyncService implements OnModuleInit {
       where: { id: integration.id },
       data: { nextSyncAt: new Date(Date.now() + SYNC_INTERVAL_MS) },
     });
-    await this.finish(
-      run.id,
-      'FAILED',
-      temporary
-        ? 'The provider did not respond. The next sync will try again.'
-        : 'The sync failed. The next one will try again.',
-    );
+    const message = temporary
+      ? 'The provider did not respond. The next sync will try again.'
+      : 'The sync failed. The next one will try again.';
+    await this.finish(run.id, 'FAILED', message);
+    await this.tellAboutFailure(run, message, false);
     throw new PermanentJobError(error instanceof Error ? error.name : 'Sync failed');
+  }
+
+  private async tellAboutFailure(
+    { id, integration }: SyncRun & { integration: Integration },
+    message: string,
+    needsAction: boolean,
+  ): Promise<void> {
+    const adapter = this.connections.adapter(integration.provider);
+    const previous = await this.prisma.syncRun.findFirst({
+      where: { integrationId: integration.id, id: { not: id }, finishedAt: { not: null } },
+      orderBy: { createdAt: 'desc' },
+    });
+    await this.events.emit(
+      integration.userId,
+      {
+        type: 'sync.failed',
+        category: adapter.category,
+        data: { provider: toId(integration.provider), runId: id },
+      },
+      // A provider that stays down is reported once, not every six hours.
+      needsAction || previous?.status !== 'FAILED'
+        ? {
+            tone: 'PROBLEM',
+            title: `${adapter.name} ${needsAction ? 'needs to be reconnected' : 'did not sync'}`,
+            detail: message,
+            href: '/integrations',
+          }
+        : undefined,
+    );
   }
 
   private async wait(runId: string, message: string): Promise<void> {

@@ -3,6 +3,7 @@ import {
   Cable,
   History,
   LayoutGrid,
+  LayoutTemplate,
   Lightbulb,
   type LucideIcon,
   Settings,
@@ -13,6 +14,7 @@ import { CATEGORIES } from '@/lib/categories';
 export const NAVIGATION: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/overview', label: 'Overview', icon: LayoutGrid },
   { href: '/activity', label: 'Activity', icon: History },
+  { href: '/dashboards', label: 'Dashboards', icon: LayoutTemplate },
   ...Object.values(CATEGORIES).map(({ href, label, icon }) => ({ href, label, icon })),
   { href: '/insights', label: 'Insights', icon: Lightbulb },
   { href: '/developer', label: 'Developer API', icon: Braces },

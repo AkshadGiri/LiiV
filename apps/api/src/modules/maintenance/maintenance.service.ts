@@ -3,6 +3,8 @@ import { PrismaService } from '../../database/prisma.service';
 import { JobsService } from '../../jobs/jobs.service';
 import { DemoService } from '../demo/demo.service';
 import { ApiUsageService } from '../developer/api-usage.service';
+import { NotificationsService } from '../events/notifications.service';
+import { WebhooksService } from '../events/webhooks.service';
 import { ImportsService } from '../imports/imports.service';
 import { InsightsService } from '../insights/insights.service';
 import { SyncService } from '../integrations/sync.service';
@@ -21,6 +23,8 @@ export class MaintenanceService implements OnModuleInit {
     private readonly demos: DemoService,
     private readonly apiUsage: ApiUsageService,
     private readonly insights: InsightsService,
+    private readonly webhooks: WebhooksService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onModuleInit(): void {
@@ -34,6 +38,7 @@ export class MaintenanceService implements OnModuleInit {
   async syncDue(): Promise<void> {
     await this.syncs.failLostRuns();
     await this.imports.failLost();
+    await this.webhooks.requeueLost();
     await this.syncs.startDue();
   }
 
@@ -42,6 +47,9 @@ export class MaintenanceService implements OnModuleInit {
     const oldestRun = new Date(now.getTime() - RUN_HISTORY_DAYS * 24 * 60 * MINUTE_MS);
     await this.demos.deleteExpired();
     await this.apiUsage.deleteOld();
+    await this.webhooks.deleteOld();
+    await this.notifications.deleteOld();
+    await this.notifications.warnAboutExpiringKeys();
     await this.prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
     await this.prisma.emailToken.deleteMany({ where: { expiresAt: { lt: now } } });
     await this.prisma.syncRun.deleteMany({
