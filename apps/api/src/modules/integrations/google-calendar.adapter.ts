@@ -141,8 +141,8 @@ export class GoogleCalendarAdapter implements IntegrationAdapter {
     yield { records, completeWithin: { from, to: now } };
   }
 
-  async disconnect(_client: OAuthClient, credentials: Credentials): Promise<void> {
-    await fetch(this.endpoints.googleRevoke, {
+  disconnect(_client: OAuthClient, credentials: Credentials): Promise<Response> {
+    return fetch(this.endpoints.googleRevoke, {
       method: 'POST',
       body: new URLSearchParams({ token: credentials.refreshToken ?? credentials.accessToken }),
       signal: AbortSignal.timeout(10_000),

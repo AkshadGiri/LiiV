@@ -79,7 +79,8 @@ export class ConnectionService {
     try {
       // An expired token could not be used to withdraw the access.
       const credentials = await this.freshCredentials(integration);
-      await this.adapter(integration.provider).disconnect(client, credentials);
+      const answer = await this.adapter(integration.provider).disconnect(client, credentials);
+      if (!answer.ok) throw new Error(`Status ${answer.status}`);
     } catch {
       this.logger.warn(`Could not withdraw ${toId(integration.provider)} access at the provider`);
     }

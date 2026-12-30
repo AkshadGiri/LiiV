@@ -241,9 +241,9 @@ export class GitHubAdapter implements IntegrationAdapter {
     }
   }
 
-  async disconnect(client: OAuthClient, { accessToken }: Credentials): Promise<void> {
+  disconnect(client: OAuthClient, { accessToken }: Credentials): Promise<Response> {
     const basic = Buffer.from(`${client.id}:${client.secret}`).toString('base64');
-    await fetch(`${this.endpoints.apiUrl}/applications/${client.id}/token`, {
+    return fetch(`${this.endpoints.apiUrl}/applications/${client.id}/token`, {
       method: 'DELETE',
       headers: {
         accept: 'application/vnd.github+json',

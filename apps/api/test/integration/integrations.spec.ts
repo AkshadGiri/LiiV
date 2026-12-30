@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { Logger } from '@nestjs/common';
 import type { ActivityItem, IntegrationInfo, SyncRunInfo } from '@liiv/shared';
 import { PrismaService } from '../../src/database/prisma.service';
 import { SyncService } from '../../src/modules/integrations/sync.service';
@@ -30,6 +31,7 @@ let refreshes: number;
 /** Set to answer refreshes like GitHub does when it refuses them. */
 let refuseRefresh: boolean;
 let revoked: string[];
+let refuseRevoke: boolean;
 /** Answers used once, before the normal ones. */
 let failures: Reply[];
 let onHistory: (() => Promise<void>) | null;
@@ -99,6 +101,9 @@ function answer(path: string, body: string, authorization = ''): Reply | Promise
       status: 200,
       body: { access_token: 'access', refresh_token: 'refresh-1', expires_in: 3600, scope },
     };
+  }
+  if (refuseRevoke && (path === '/revoke' || path.startsWith('/applications/'))) {
+    return { status: 503 };
   }
   if (path === '/revoke') {
     revoked.push(new URLSearchParams(body).get('token') ?? '');
@@ -173,6 +178,7 @@ beforeEach(() => {
   refreshes = 0;
   refuseRefresh = false;
   revoked = [];
+  refuseRevoke = false;
   failures = [];
   onHistory = null;
 });
@@ -455,6 +461,38 @@ describe('scheduling and disconnecting', () => {
     expect(await prisma.activity.count({ where: { userId } })).toBe(0);
     expect(revoked).toEqual(['access']);
   });
+
+  it.each([false, true])(
+    'withdraws all access when the account is deleted (refused: %s)',
+    async (refused) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const { browser, userId } = await signup();
+      for (const id of ['github', 'google_calendar']) {
+        if (id === 'google_calendar')
+          scope = 'openid https://www.googleapis.com/auth/calendar.events.readonly';
+        await connect(browser, id);
+        await settled(browser, id);
+      }
+      const { email } = (await browser.get('/api/account')).body.data as { email: string };
+      refuseRevoke = refused;
+      const now = Date.now();
+      // Long after the last sync, so the access tokens have to be refreshed first.
+      const clock = jest.spyOn(Date, 'now').mockImplementation(() => now + 2 * HOUR);
+      try {
+        const res = await browser
+          .post('/api/account/delete')
+          .send({ email, password: 'long enough password' });
+        expect(res.status).toBe(200);
+        expect(revoked.sort()).toEqual(refused ? [] : ['access', 'refresh-1']);
+        const warnings = warn.mock.calls.filter(([text]) => String(text).includes('withdraw'));
+        expect(warnings).toHaveLength(refused ? 2 : 0);
+      } finally {
+        clock.mockRestore();
+        warn.mockRestore();
+      }
+      expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
+    },
+  );
 
   it('keeps records by default, and never touches another user', async () => {
     const [ada, bob] = [await signup(), await signup()];

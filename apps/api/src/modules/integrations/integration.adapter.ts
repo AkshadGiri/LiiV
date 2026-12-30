@@ -56,8 +56,8 @@ export interface IntegrationAdapter {
   refresh?(client: OAuthClient, credentials: Credentials): Promise<Credentials>;
   /** Yields normalized records. Repeating a call must yield the same external IDs. */
   fetchData(context: FetchContext): AsyncGenerator<Batch>;
-  /** Withdraws the access at the provider. */
-  disconnect(client: OAuthClient, credentials: Credentials): Promise<void>;
+  /** Withdraws the access at the provider. Returns its answer, which can be a refusal. */
+  disconnect(client: OAuthClient, credentials: Credentials): Promise<Response>;
 }
 
 export interface IntegrationEndpoints {
