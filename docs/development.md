@@ -56,4 +56,4 @@ CI runs everything except the browser tests, and also builds and starts the Dock
 ## Landing page screenshots
 
 The images in `apps/web/public/previews` show a demo workspace at 1360 × 850 in both themes. Replace all six when the pages
-change noticeably, and never use a real account for them.
+change noticeably, and never use a real account for them. `docs/demo.webp` is the animated tour in the README, also of a demo workspace.
