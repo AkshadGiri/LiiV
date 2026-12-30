@@ -13,7 +13,7 @@ const styles = cva(
         ghost: 'text-muted hover:bg-surface-muted hover:text-foreground',
         danger: 'border bg-surface text-danger hover:bg-danger-soft',
       },
-      size: { md: 'h-9 px-4', sm: 'h-8 px-3 text-xs', icon: 'size-9' },
+      size: { md: 'h-9 px-4', sm: 'h-8 px-3 text-xs', lg: 'h-11 px-5 text-base', icon: 'size-9' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },

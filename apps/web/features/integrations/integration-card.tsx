@@ -40,7 +40,7 @@ export function IntegrationCard({
           <p className="mt-1 text-muted">{imports}</p>
         </div>
       </div>
-      <div className="mt-4 space-y-4">
+      <div className="mt-4 space-y-4 empty:hidden">
         {connection ? (
           <Connected integration={integration} connection={connection} timezone={timezone} />
         ) : !available ? (

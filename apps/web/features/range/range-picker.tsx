@@ -2,7 +2,7 @@
 
 import { dateRangeSchema } from '@liiv/shared';
 import { useState } from 'react';
-import { controlStyles } from '@/components/ui/field';
+import { controlStyles, Select } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { PRESETS, type RangeSelection, useDateRange } from './use-date-range';
 
@@ -35,14 +35,14 @@ export function RangePicker() {
             ))}
           </>
         )}
-        <select
+        <Select
           aria-label="Date range"
           value={selection}
           onChange={(event) => {
             setError(null);
             select(event.target.value as RangeSelection);
           }}
-          className={cn(controlStyles, 'w-auto')}
+          className="w-auto"
         >
           {PRESETS.map(({ value, label }) => (
             <option key={value} value={value}>
@@ -50,7 +50,7 @@ export function RangePicker() {
             </option>
           ))}
           <option value="custom">Custom range</option>
-        </select>
+        </Select>
       </div>
       {error && (
         <p role="alert" className="mt-1 text-xs text-danger">

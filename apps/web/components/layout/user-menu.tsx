@@ -1,30 +1,17 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut, Settings } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
-import { toast } from 'sonner';
 import { useAccount } from '@/hooks/use-account';
-import { api, errorMessage } from '@/lib/api';
+import { useLogout } from '@/hooks/use-logout';
 
 const itemStyles =
   'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 outline-none data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted';
 
 export function UserMenu() {
   const { data: account } = useAccount();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const logout = useMutation({
-    mutationFn: () => api('/auth/logout', { method: 'POST' }),
-    onSuccess: () => {
-      queryClient.clear();
-      router.replace('/login');
-      router.refresh();
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
+  const logout = useLogout('/login');
 
   return (
     <DropdownMenu.Root>

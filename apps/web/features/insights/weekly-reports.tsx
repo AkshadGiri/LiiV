@@ -5,12 +5,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { controlStyles } from '@/components/ui/field';
+import { Select } from '@/components/ui/field';
 import { EmptyState, LoadError, Panel } from '@/components/ui/panel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatFromApi, StatGrid } from '@/components/ui/stat-grid';
 import { api, errorMessage } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { FindingList, formatRange, Sources, Writer } from './finding-list';
 import { REPORTS_KEY, useReports } from './queries';
 
@@ -52,18 +51,18 @@ export function WeeklyReports() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <select
+        <Select
           aria-label="Week"
           value={report.id}
           onChange={(event) => setSelected(event.target.value)}
-          className={cn(controlStyles, 'w-auto')}
+          className="w-auto"
         >
           {reports.data.map(({ id, range }) => (
             <option key={id} value={id}>
               {formatRange(range)}
             </option>
           ))}
-        </select>
+        </Select>
         <Button variant="secondary" pending={create.isPending} onClick={() => create.mutate()}>
           Rewrite last week
         </Button>

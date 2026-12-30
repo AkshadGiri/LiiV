@@ -6,6 +6,7 @@ test-results/
 playwright-report/
 *.log
 *.tsbuildinfo
+backups/
 .env
 .env.*
 !.env.example

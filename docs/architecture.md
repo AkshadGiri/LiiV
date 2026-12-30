@@ -97,4 +97,9 @@ without them. The settings are read each time, so a change applies at once.
 **Dashboards store choices, not data.** A dashboard is a validated list of widgets. Each one asks the same
 endpoints as the built-in pages.
 
+**Public pages work without the API.** The landing, privacy and terms pages only ask it whether the visitor is signed in. If it
+does not answer, they show the version for signed-out visitors.
+
+**Every page is rendered per request.** The content security policy needs a new value each time, so pages are not cached as files.
+
 **Navigation lists only what exists.** Sections are added to the sidebar when they are built.

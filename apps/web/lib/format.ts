@@ -38,6 +38,13 @@ export function describeUserAgent(userAgent: string | null): string {
   return parts.length > 0 ? parts.join(' on ') : 'Unknown device';
 }
 
+/** For narrow screens, such as "30 Dec". */
+export function formatShortDate(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone }).format(
+    new Date(iso),
+  );
+}
+
 export function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone }).format(new Date(iso));
 }

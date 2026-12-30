@@ -36,7 +36,7 @@ Disconnecting keeps the imported records unless you choose to delete them.
   have been checked by hand, but not yet the import of a real calendar event.
 - GitHub: commits on the default branch of repositories you own, collaborate on or reach through an
   organization. Organizations can block access.
-- Google Calendar: the primary calendar only. Changes to events older than 30 days are not noticed.
+- Google Calendar: the primary calendar only. Events marked as private are skipped. Changes to events older than 30 days are not noticed.
 - While a Google app is in testing mode, Google ends its access after seven days and users must reconnect.
 
 ## CSV files

@@ -8,6 +8,11 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The Docker image needs only the files that the server uses.
+  ...(process.env.NEXT_OUTPUT === 'standalone' && {
+    output: 'standalone' as const,
+    outputFileTracingRoot: resolve(process.cwd(), '../..'),
+  }),
   // Keeps `next dev` from writing AGENTS.md into the repository.
   agentRules: false,
   experimental: {
@@ -30,6 +35,8 @@ const config: NextConfig = {
       {
         source: '/((?!api/).*)',
         headers: [
+          // Browsers ignore this on plain http, so local development is unaffected.
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

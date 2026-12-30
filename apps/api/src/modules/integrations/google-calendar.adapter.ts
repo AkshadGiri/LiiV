@@ -37,6 +37,7 @@ const eventSchema = z.object({
   id: z.string(),
   status: z.string().optional(),
   eventType: z.string().optional(),
+  visibility: z.string().optional(),
   summary: z.string().optional(),
   htmlLink: z.string().optional(),
   start: time.optional(),
@@ -171,6 +172,7 @@ function toCredentials(token: z.infer<typeof tokenSchema>, refreshToken: string)
  */
 export function normalizeEvent(event: CalendarEvent, now: Date): ActivityRecord | null {
   if (event.status === 'cancelled' || !event.start?.dateTime || !event.end?.dateTime) return null;
+  if (event.visibility === 'private' || event.visibility === 'confidential') return null;
   const startedAt = new Date(event.start.dateTime);
   const endedAt = new Date(event.end.dateTime);
   if (endedAt > now) return null;

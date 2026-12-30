@@ -6,7 +6,7 @@ import { type ReactNode, useState } from 'react';
 import { Toaster } from 'sonner';
 import { ApiError } from '@/lib/api';
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ nonce, children }: { nonce?: string; children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -21,7 +21,13 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   );
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem
+      disableTransitionOnChange
+      nonce={nonce}
+    >
       <QueryClientProvider client={client}>
         {children}
         <Toaster position="bottom-right" theme="system" />

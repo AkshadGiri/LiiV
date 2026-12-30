@@ -1,0 +1,21 @@
+# The free host stops LiiV after 15 quiet minutes. Waking it four times a day lets overdue syncs,
+# clean-up and weekly reports run. GitHub switches schedules off after 60 days without a commit.
+name: Wake the live site
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    # Copies of this repository must not call someone else's site.
+    if: github.repository == 'AkshadGiri/LiiV'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: >
+          curl --fail --silent --show-error --max-time 90
+          --retry 6 --retry-delay 15 --retry-all-errors
+          https://liiv.onrender.com/api/health/ready

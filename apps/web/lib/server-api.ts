@@ -32,3 +32,10 @@ export const getAccount = cache(async (): Promise<Account | null> => {
 });
 
 export const getAuthOptions = () => serverApi<AuthOptions>('/auth/options');
+
+/** For public pages, which must also open while the API is starting or unavailable. */
+export const isSignedIn = () =>
+  getAccount().then(
+    (account) => account !== null,
+    () => false,
+  );

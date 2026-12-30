@@ -80,7 +80,9 @@ describe('normalizeEvent', () => {
   it.each([
     ['cancelled', { status: 'cancelled' }],
     ['all-day', { start: {}, end: {} }],
-    ['private', { attendees: undefined }],
+    ['private', { visibility: 'private' }],
+    ['confidential focus time', { eventType: 'focusTime', visibility: 'confidential' }],
+    ['solo', { attendees: undefined }],
     ['declined', { attendees: [{ self: true, responseStatus: 'declined' }, {}] }],
     ['unfinished', { end: { dateTime: '2026-03-10T13:00:00Z' } }],
     ['out-of-office', { eventType: 'outOfOffice' }],

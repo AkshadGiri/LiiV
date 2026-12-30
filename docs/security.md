@@ -26,7 +26,7 @@ This covers what is implemented today.
 - Provider tokens are encrypted with AES-256-GCM. Each value is bound to its user and provider, so it cannot
   be copied to another row. The key is `ENCRYPTION_KEY`, kept outside the database.
 - Tokens are never returned by the API or written to logs. Provider responses are not logged either.
-- Google Calendar access is read-only. GitHub offers no read-only access to private repositories, so LiiV asks
+- Google Calendar access is read-only, and events marked as private are never stored. GitHub offers no read-only access to private repositories, so LiiV asks
   for the wider `repo` scope only if the user opts in.
 - Disconnecting deletes the tokens and asks the provider to revoke them.
 - Uploaded files are limited to 2 MB and 10,000 rows, and deleted once processed.
@@ -87,10 +87,18 @@ These settings do not change what the user sees in LiiV.
 - State-changing requests must come from `WEB_ORIGIN`.
 - Rate limits are stored in Redis per IP, and per account for login and mail. If Redis is down, limited
   routes return 503 instead of running unprotected.
-- With `TRUST_PROXY_HOPS=1` the API must be reachable only through the web app. Otherwise clients can
-  forge their IP address and avoid the per-IP limits.
+- `TRUST_PROXY_HOPS` must match the number of proxies in front of the API: `1` for the web app alone, `3` on Render.
+  If it is too high, or the API can be reached directly, clients can forge their IP address and avoid the per-IP
+  limits. See [deployment](deployment.md#trusted-proxies) for a check.
+- In production, mail is sent only over encrypted connections.
 - Logs contain no headers, bodies, query strings, recipients or links. Audit entries contain no
   personal data.
+
+## Browser protection
+
+- A content security policy allows only LiiV's own scripts, each marked with a value that is new for every page. An injected
+  script does not run. Forms, images and requests are limited to LiiV's own address, and other sites cannot embed it.
+- Browsers are told to use only HTTPS for a year after the first visit over HTTPS.
 
 ## Demo mode
 
@@ -109,6 +117,7 @@ revoked keys older than 30 days, and notifications older than 90 days.
 - Requests with an invalid API key are not limited per IP. Guessing a 256-bit key is not feasible, but such
   requests still cost a database lookup.
 - There is no two-factor authentication.
-- The web app does not send a Content-Security-Policy yet.
+- The content security policy allows inline styles, because charts and menus position themselves with them. Scripts are not
+  affected.
 - There is no built-in rotation of `ENCRYPTION_KEY`. After a change, users must reconnect their
   accounts and add their webhooks again.

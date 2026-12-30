@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { controlStyles, TextField } from '@/components/ui/field';
+import { Select, TextField } from '@/components/ui/field';
 import { invalidateActivityData } from '@/features/activity/invalidate';
 import { ACCOUNT_KEY, useAccount } from '@/hooks/use-account';
 import { api, errorMessage } from '@/lib/api';
@@ -56,13 +56,13 @@ export function ProfileForm({ timezones }: { timezones: string[] }) {
         <label htmlFor={timezoneId} className="block font-medium">
           Timezone
         </label>
-        <select id={timezoneId} className={controlStyles} {...register('timezone')}>
+        <Select id={timezoneId} {...register('timezone')}>
           {zones.map((zone) => (
             <option key={zone} value={zone}>
               {zone.replaceAll('_', ' ')}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <Button type="submit" pending={save.isPending} disabled={!formState.isDirty}>
         Save changes

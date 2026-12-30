@@ -1,8 +1,22 @@
+import { ChevronDown } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/utils';
 
 export const controlStyles =
   'h-9 w-full rounded-md border border-control/50 bg-surface px-3 text-sm placeholder:text-muted disabled:opacity-60 aria-invalid:border-danger';
+
+/** A native select with the same look in every browser. Its width follows `className`. */
+export function Select({ className, ...props }: ComponentProps<'select'>) {
+  return (
+    <span className={cn('relative block', className)}>
+      <select className={cn(controlStyles, 'appearance-none pr-9')} {...props} />
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted"
+        aria-hidden
+      />
+    </span>
+  );
+}
 
 interface FieldProps {
   label: string;
@@ -59,9 +73,9 @@ export function SelectField({
       <label htmlFor={id} className="block font-medium">
         {label}
       </label>
-      <select
+      <Select
         id={id}
-        className={cn(controlStyles, className)}
+        className={className}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         {...props}

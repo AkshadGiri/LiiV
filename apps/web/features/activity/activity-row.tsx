@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { api, errorMessage } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
-import { formatDateTime, formatTime } from '@/lib/format';
+import { formatDateTime, formatShortDate, formatTime } from '@/lib/format';
 import { describeActivity } from './describe-activity';
 import { invalidateActivityData } from './invalidate';
 
@@ -44,9 +44,16 @@ export function ActivityRow({
         </span>
       )}
       <time dateTime={activity.occurredAt} className="shrink-0 text-xs text-muted tabular-nums">
-        {showDate
-          ? formatDateTime(activity.occurredAt, timezone)
-          : formatTime(activity.occurredAt, timezone)}
+        {showDate ? (
+          <>
+            <span className="sm:hidden">{formatShortDate(activity.occurredAt, timezone)}</span>
+            <span className="hidden sm:inline">
+              {formatDateTime(activity.occurredAt, timezone)}
+            </span>
+          </>
+        ) : (
+          formatTime(activity.occurredAt, timezone)
+        )}
       </time>
       {activity.source.id === 'manual' && <DeleteButton activity={activity} />}
     </li>

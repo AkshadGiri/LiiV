@@ -16,12 +16,19 @@ export const MAIL_TRANSPORT = Symbol('MAIL_TRANSPORT');
 
 export function createMailTransport(env: Env): MailTransport | null {
   if (!env.SMTP_URL) return null;
-  return createTransport({
-    url: env.SMTP_URL,
+  // Nodemailer ignores all other options when it gets an address, so they are added to the address.
+  const url = new URL(env.SMTP_URL);
+  const defaults = {
     connectionTimeout: 5_000,
     greetingTimeout: 5_000,
     socketTimeout: 10_000,
-  });
+    // Refuses to send unencrypted. `?requireTLS=false` allows it for a mail server on a private network.
+    requireTLS: env.NODE_ENV === 'production',
+  };
+  for (const [name, value] of Object.entries(defaults)) {
+    if (!url.searchParams.has(name)) url.searchParams.set(name, String(value));
+  }
+  return createTransport(url.toString());
 }
 
 @Injectable()
