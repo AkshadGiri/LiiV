@@ -339,13 +339,9 @@ Connect.
 
 ## Contributing
 
-1. Open an issue first if the change is larger than a fix.
-2. Create a branch and follow the conventions in [development](docs/development.md).
-3. Add a test, and a migration if the schema changes.
-4. Run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm test`.
-5. Open a pull request that says what changes for the user.
-
-If LiiV is useful to you, a star on the repository helps other people find it.
+Contributions are welcome, also your first one. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a
+[good first issue](https://github.com/AkshadGiri/LiiV/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). In short: star
+the repository, be polite, wait to be assigned, and mention it if you use AI.
 
 ## License
 
