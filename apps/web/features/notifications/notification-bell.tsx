@@ -43,7 +43,11 @@ export function NotificationBell() {
     <Popover.Root open={open} onOpenChange={change}>
       <Popover.Trigger
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'relative' })}
+        className={buttonVariants({
+          variant: 'ghost',
+          size: 'icon',
+          className: 'relative data-[state=open]:bg-surface-muted',
+        })}
       >
         <Bell aria-hidden />
         {unread > 0 && (
@@ -61,7 +65,7 @@ export function NotificationBell() {
           sideOffset={6}
           collisionPadding={8}
           aria-label="Notifications"
-          className="z-50 max-h-[min(28rem,70dvh)] w-88 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border bg-surface shadow-lg"
+          className="z-50 max-h-[min(28rem,70dvh)] w-88 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border bg-surface shadow-popover data-[state=open]:animate-pop"
         >
           <h2 className="border-b px-4 py-3 font-semibold">Notifications</h2>
           {notifications.isPending ? (

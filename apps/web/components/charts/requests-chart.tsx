@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatDay, formatNumber } from '@/lib/format';
-import { AXIS, ChartFrame, chartTooltip } from './chart-frame';
+import { AXIS, ChartFrame, ChartLegend, chartTooltip, CURSOR, GRID } from './chart-frame';
 
 type Day = ApiUsage['daily'][number];
 
@@ -34,14 +34,7 @@ const DayTooltip = chartTooltip<Day>((day) => ({
 export function RequestsChart({ daily }: { daily: Day[] }) {
   return (
     <>
-      <ul className="mb-3 flex gap-4 text-xs text-muted">
-        {SERIES.map(({ label, color }) => (
-          <li key={label} className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm" style={{ background: color }} />
-            {label}
-          </li>
-        ))}
-      </ul>
+      <ChartLegend items={SERIES} />
       <ChartFrame
         label="API requests per day"
         table={{
@@ -53,15 +46,12 @@ export function RequestsChart({ daily }: { daily: Day[] }) {
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={daily} margin={{ top: 4, right: 0, bottom: 0, left: -16 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
+          <BarChart data={daily} margin={{ top: 4, right: 0, bottom: 0, left: -12 }}>
+            <CartesianGrid {...GRID} />
             <XAxis dataKey="date" tickFormatter={shortDay} minTickGap={32} {...AXIS} />
-            <YAxis allowDecimals={false} axisLine={false} {...AXIS} />
-            <Tooltip
-              cursor={{ fill: 'var(--surface-muted)', stroke: 'none' }}
-              content={DayTooltip}
-            />
-            <BarStack radius={[4, 4, 0, 0]}>
+            <YAxis allowDecimals={false} width={40} {...AXIS} />
+            <Tooltip cursor={CURSOR} content={DayTooltip} />
+            <BarStack radius={[5, 5, 0, 0]}>
               {SERIES.map(({ label, color, value }) => (
                 <Bar
                   key={label}
@@ -69,7 +59,7 @@ export function RequestsChart({ daily }: { daily: Day[] }) {
                   dataKey={value}
                   fill={color}
                   stroke="var(--surface)"
-                  maxBarSize={24}
+                  maxBarSize={22}
                   isAnimationActive={false}
                 />
               ))}

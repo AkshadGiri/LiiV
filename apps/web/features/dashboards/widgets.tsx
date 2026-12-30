@@ -8,6 +8,7 @@ import { RankedBars } from '@/components/charts/ranked-bars';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { LoadError } from '@/components/ui/panel';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Comparison, StatValue } from '@/components/ui/stat-grid';
 import { ActivityCalendar } from '@/features/analytics/activity-calendar';
 import { CATEGORY_CONFIG } from '@/features/analytics/category-config';
 import { useCategoryAnalytics } from '@/features/analytics/queries';
@@ -15,7 +16,7 @@ import { useInsights } from '@/features/insights/queries';
 import { useDateRange } from '@/features/range/use-date-range';
 import { errorMessage } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
-import { describeChange, STATS } from '@/lib/stats';
+import { STATS } from '@/lib/stats';
 
 /** Columns of the grid that a widget takes on wide screens. */
 export const WIDGET_WIDTHS: Record<WidgetType, string> = {
@@ -50,14 +51,13 @@ export function WidgetContent({ widget }: { widget: Widget }) {
         <WithAnalytics category={widget.category} height="h-14">
           {({ stats }) => {
             const stat = stats.find(({ key }) => key === widget.stat);
-            const change = stat && describeChange(stat.value, stat.previous);
             return (
               <>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                  {stat?.value == null ? '–' : STATS[stat.key].format(stat.value)}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {change ? `${change} vs previous period` : 'No earlier data to compare'}
+                <StatValue>
+                  {stat?.value == null ? null : STATS[stat.key].format(stat.value)}
+                </StatValue>
+                <p className="mt-2 text-xs text-muted">
+                  <Comparison value={stat?.value ?? null} previous={stat?.previous ?? null} />
                 </p>
               </>
             );

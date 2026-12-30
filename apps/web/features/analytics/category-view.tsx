@@ -6,7 +6,7 @@ import { RankedBars } from '@/components/charts/ranked-bars';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { EmptyState, LoadError, Panel } from '@/components/ui/panel';
 import { PageHeader } from '@/components/ui/section';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AnalyticsSkeleton } from '@/components/ui/skeleton';
 import { StatFromApi, StatGrid } from '@/components/ui/stat-grid';
 import { ActivityTimeline } from '@/features/activity/activity-timeline';
 import { AddActivityButton } from '@/features/activity/add-activity-dialog';
@@ -46,17 +46,14 @@ export function CategoryView({
         className={cn('space-y-6 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
       >
         {analytics.isPending ? (
-          <>
-            <Skeleton className="h-28" />
-            <Skeleton className="h-80" />
-          </>
+          <AnalyticsSkeleton stats={3} />
         ) : analytics.isError ? (
           <LoadError
             message={errorMessage(analytics.error)}
             onRetry={() => void analytics.refetch()}
           />
         ) : analytics.data.series.every(({ count }) => count === 0) ? (
-          <EmptyState title="Nothing recorded in this period">
+          <EmptyState chart title="Nothing recorded in this period">
             {CATEGORY_CONFIG[category].empty}
           </EmptyState>
         ) : (
@@ -79,7 +76,7 @@ function CategoryCharts({ data }: { data: CategoryAnalytics }) {
 
   return (
     <>
-      <StatGrid className={data.stats.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}>
+      <StatGrid className={data.stats.length === 4 ? 'lg:grid-cols-4' : 'md:grid-cols-3'}>
         {data.stats.map((stat) => (
           <StatFromApi key={stat.key} stat={stat} />
         ))}
@@ -97,8 +94,10 @@ function CategoryCharts({ data }: { data: CategoryAnalytics }) {
                     aria-pressed={index === selected}
                     onClick={() => setSelected(index)}
                     className={cn(
-                      'rounded px-2 py-1',
-                      index === selected ? 'bg-surface-muted font-medium' : 'text-muted',
+                      'rounded px-2.5 py-1 transition-colors duration-150',
+                      index === selected
+                        ? 'bg-accent-soft font-medium'
+                        : 'text-muted hover:text-foreground',
                     )}
                   >
                     {label}

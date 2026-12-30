@@ -50,7 +50,7 @@ describe('OverviewContent', () => {
     expect(within(sleep!).getByText('–')).toBeVisible();
     const focus = screen.getByText('Focus time').closest('div');
     expect(within(focus!).getByText('1h 35m')).toBeVisible();
-    expect(within(focus!).getByText('−50% vs previous period')).toBeVisible();
+    expect(focus).toHaveTextContent('−50% vs previous period');
   });
 
   it('explains an empty period', async () => {

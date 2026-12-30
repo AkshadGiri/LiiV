@@ -10,16 +10,16 @@ export function RankedBars({
 }) {
   const max = Math.max(...items.map(({ value }) => value), 1);
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-4">
       {items.map(({ label, value }) => (
         <li key={label}>
-          <div className="mb-1 flex justify-between gap-4">
+          <div className="mb-1.5 flex justify-between gap-4">
             <span className="truncate">{label}</span>
-            <span className="shrink-0 text-muted tabular-nums">{format(value)}</span>
+            <span className="shrink-0 font-medium tabular-nums">{format(value)}</span>
           </div>
-          <div className="h-1.5 rounded-r bg-surface-muted" aria-hidden>
+          <div className="h-1.5 rounded-full bg-surface-muted" aria-hidden>
             <div
-              className="h-full rounded-r"
+              className="h-full rounded-full"
               style={{ width: `${(value / max) * 100}%`, background: color }}
             />
           </div>

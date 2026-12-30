@@ -4,10 +4,11 @@ import { ACTIVITY_CATEGORIES, type ActivityItem, type Overview } from '@liiv/sha
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ActivityChart } from '@/components/charts/activity-chart';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { EmptyState, LoadError, Panel } from '@/components/ui/panel';
 import { PageHeader } from '@/components/ui/section';
-import { Skeleton } from '@/components/ui/skeleton';
-import { StatCell, StatFromApi, StatGrid } from '@/components/ui/stat-grid';
+import { AnalyticsSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { Comparison, StatCell, StatFromApi, StatGrid } from '@/components/ui/stat-grid';
 import { ActivityRow } from '@/features/activity/activity-row';
 import { AddActivityButton } from '@/features/activity/add-activity-dialog';
 import { useOverview } from '@/features/analytics/queries';
@@ -18,7 +19,7 @@ import { useAccount } from '@/hooks/use-account';
 import { apiPage, errorMessage } from '@/lib/api';
 import { CATEGORIES } from '@/lib/categories';
 import { formatNumber } from '@/lib/format';
-import { describeChange, STATS } from '@/lib/stats';
+import { STATS } from '@/lib/stats';
 import { cn } from '@/lib/utils';
 import { VerifyEmailNotice } from './verify-email-notice';
 
@@ -44,17 +45,14 @@ export function OverviewContent() {
         className={cn('space-y-6 transition-opacity', overview.isPlaceholderData && 'opacity-60')}
       >
         {overview.isPending ? (
-          <>
-            <Skeleton className="h-28" />
-            <Skeleton className="h-80" />
-          </>
+          <AnalyticsSkeleton stats={ACTIVITY_CATEGORIES.length} />
         ) : overview.isError ? (
           <LoadError
             message={errorMessage(overview.error)}
             onRetry={() => void overview.refetch()}
           />
         ) : overview.data.totalActivities.value === 0 ? (
-          <EmptyState title="Nothing recorded in this period">
+          <EmptyState chart title="Nothing recorded in this period">
             Add an entry, choose a longer period, or bring in records from{' '}
             <Link href="/integrations" className="text-accent hover:underline">
               integrations
@@ -73,23 +71,25 @@ export function OverviewContent() {
 
 function OverviewCharts({ data }: { data: Overview }) {
   const { totalActivities, consistency } = data;
-  const change = describeChange(totalActivities.value, totalActivities.previous);
   const days = (count: number) => `${formatNumber(count)} ${count === 1 ? 'day' : 'days'}`;
   return (
     <>
-      <StatGrid className="sm:grid-cols-3 lg:grid-cols-5">
+      <StatGrid className="sm:grid-cols-3 xl:grid-cols-5">
         {ACTIVITY_CATEGORIES.map((category, index) => {
           const stat = data.highlights[index];
-          const { href, color, icon: Icon } = CATEGORIES[category];
+          const { href } = CATEGORIES[category];
           return (
             stat && (
               <StatFromApi
                 key={category}
                 stat={stat}
                 label={
-                  <Link href={href} className="flex items-center gap-2 hover:text-foreground">
-                    <Icon className="size-4" style={{ color }} aria-hidden />
-                    {STATS[stat.key].label}
+                  <Link
+                    href={href}
+                    className="flex min-w-0 items-center gap-2 transition-colors duration-150 hover:text-foreground"
+                  >
+                    <CategoryIcon category={category} />
+                    <span className="truncate">{STATS[stat.key].label}</span>
                   </Link>
                 }
               />
@@ -104,7 +104,7 @@ function OverviewCharts({ data }: { data: Overview }) {
         <StatCell
           label="Total records"
           value={formatNumber(totalActivities.value)}
-          note={change ? `${change} vs previous period` : 'No earlier data to compare'}
+          note={<Comparison {...totalActivities} />}
         />
         <StatCell
           label="Active days"

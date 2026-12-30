@@ -22,7 +22,7 @@ export function TabView({
           <Tabs.Trigger
             key={tab.value}
             value={tab.value}
-            className="-mb-px border-b-2 border-transparent pb-2.5 text-muted hover:text-foreground data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-foreground"
+            className="-mb-px border-b-2 border-transparent pb-2.5 text-muted transition-colors duration-150 hover:text-foreground data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-foreground"
           >
             {tab.label}
           </Tabs.Trigger>

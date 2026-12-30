@@ -12,11 +12,11 @@ const KINDS = {
 
 export function FindingList({ findings }: { findings: Finding[] }) {
   return (
-    <ul className="rounded-lg border bg-surface">
+    <ul className="rounded-lg border bg-surface shadow-panel">
       {findings.map(({ id, kind, categories, title, detail }) => {
         const { label, icon: Icon } = KINDS[kind];
         return (
-          <li key={id} className="flex gap-3 border-t p-4 first:border-t-0">
+          <li key={id} className="flex gap-3 border-t p-5 first:border-t-0">
             <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
             <div className="min-w-0">
               <p className="font-medium">{title}</p>

@@ -3,7 +3,7 @@ import { type ComponentProps, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/utils';
 
 export const controlStyles =
-  'h-9 w-full rounded-md border border-control/50 bg-surface px-3 text-sm placeholder:text-muted disabled:opacity-60 aria-invalid:border-danger';
+  'h-9 w-full rounded-md border border-control/50 bg-surface px-3 text-sm transition-colors duration-150 placeholder:text-muted not-disabled:hover:border-control focus:border-accent disabled:opacity-60 aria-invalid:border-danger';
 
 /** A native select with the same look in every browser. Its width follows `className`. */
 export function Select({ className, ...props }: ComponentProps<'select'>) {

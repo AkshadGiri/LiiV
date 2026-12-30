@@ -10,7 +10,7 @@ export function DemoBanner() {
   const leave = useLogout('/signup');
   if (!account.demoExpiresAt) return null;
   return (
-    <div className="flex items-center gap-3 bg-accent-soft px-4 py-2 text-xs md:px-8">
+    <div className="flex items-center gap-3 border-b bg-accent-soft px-4 py-2 text-xs md:px-8">
       <FlaskConical className="size-4 shrink-0 text-accent" aria-hidden />
       <p role="status">
         <strong className="font-semibold">Demo workspace.</strong> Its records are simulated, and it

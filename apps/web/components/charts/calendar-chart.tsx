@@ -114,7 +114,7 @@ export function CalendarChart({
                   setShown(day);
                 }}
                 onBlur={() => setShown(null)}
-                className="aspect-square rounded-[3px] hover:outline-2 hover:outline-foreground"
+                className="aspect-square rounded-[3px] hover:outline-2 hover:outline-offset-1 hover:outline-accent"
                 style={{ background: background(day.count) }}
               />
             ))}

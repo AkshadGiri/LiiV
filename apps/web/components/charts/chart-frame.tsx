@@ -28,8 +28,8 @@ export function ChartFrame({
 
 export function ChartTableView({ label, table }: { label: string; table: ChartTable }) {
   return (
-    <details className="mt-3 text-xs">
-      <summary className="w-fit cursor-pointer text-muted hover:text-foreground">
+    <details className="mt-4 text-xs">
+      <summary className="w-fit cursor-pointer rounded text-muted transition-colors duration-150 hover:text-foreground">
         View as table
       </summary>
       <div
@@ -69,10 +69,33 @@ const cellStyles = (index: number) =>
   `px-2 py-1.5 whitespace-nowrap ${index === 0 ? 'text-left' : 'text-right'}`;
 
 export const AXIS = {
-  stroke: 'var(--border)',
+  axisLine: false,
   tick: { fill: 'var(--muted)', fontSize: 11 },
   tickLine: false,
+  tickMargin: 8,
 } as const;
+
+export const GRID = {
+  vertical: false,
+  stroke: 'var(--border)',
+  strokeDasharray: '2 5',
+} as const;
+
+/** Marks the column under the pointer. */
+export const CURSOR = { fill: 'var(--accent)', fillOpacity: 0.08, stroke: 'none' } as const;
+
+export function ChartLegend({ items }: { items: { label: string; color: string }[] }) {
+  return (
+    <ul className="mb-5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
+      {items.map(({ label, color }) => (
+        <li key={label} className="flex items-center gap-2">
+          <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export interface TooltipRow {
   label: string;
@@ -87,13 +110,13 @@ export function chartTooltip<T>(describe: (point: T) => { title: string; rows: T
     if (!active || !point) return null;
     const { title, rows } = describe(point);
     return (
-      <div className="rounded-md border bg-surface px-3 py-2 text-xs shadow-lg">
-        <p className="font-medium">{title}</p>
+      <div className="min-w-40 rounded-md border bg-surface px-3.5 py-3 text-xs shadow-popover">
+        <p className="mb-2 font-semibold">{title}</p>
         {rows.map(({ label, value, color }) => (
           <p key={label} className="mt-1 flex items-center gap-2">
             <span className="size-2 rounded-full" style={{ background: color }} />
             <span className="text-muted">{label}</span>
-            <span className="ml-auto pl-4 tabular-nums">{value}</span>
+            <span className="ml-auto pl-4 font-medium tabular-nums">{value}</span>
           </p>
         ))}
       </div>

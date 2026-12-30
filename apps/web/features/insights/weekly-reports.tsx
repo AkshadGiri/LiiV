@@ -72,7 +72,7 @@ export function WeeklyReports() {
         <Sources range={report.range} sources={report.sources} />
         <Writer {...report} />
       </Panel>
-      <StatGrid className="md:grid-cols-3 lg:grid-cols-5">
+      <StatGrid className="md:grid-cols-3 xl:grid-cols-5">
         {report.stats.map((stat) => (
           <StatFromApi key={stat.key} stat={stat} />
         ))}

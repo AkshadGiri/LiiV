@@ -1,7 +1,9 @@
 'use client';
 
 import type { Bucket, Granularity } from '@liiv/shared';
+import { useId } from 'react';
 import {
+  Area,
   Bar,
   CartesianGrid,
   ComposedChart,
@@ -12,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatDay } from '@/lib/format';
-import { AXIS, ChartFrame, chartTooltip } from './chart-frame';
+import { AXIS, ChartFrame, chartTooltip, CURSOR, GRID } from './chart-frame';
 
 export interface TrendMetric {
   label: string;
@@ -53,6 +55,7 @@ export function TrendChart({
   metric: TrendMetric;
   color: string;
 }) {
+  const fade = useId();
   const points: Point[] = series.map((bucket) => ({
     start: bucket.start,
     value: metric.value(bucket),
@@ -77,7 +80,13 @@ export function TrendChart({
     >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <defs>
+            <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid {...GRID} />
           <XAxis
             dataKey="start"
             tickFormatter={(start: string) =>
@@ -91,35 +100,45 @@ export function TrendChart({
           <YAxis
             width={52}
             allowDecimals={false}
-            axisLine={false}
             ticks={ticks}
             domain={ticks ? [0, ticks.at(-1)!] : undefined}
             tickFormatter={metric.format}
             {...AXIS}
           />
           <Tooltip
-            cursor={{ fill: 'var(--surface-muted)', stroke: 'var(--border)' }}
+            cursor={
+              metric.form === 'bar' ? CURSOR : { stroke: 'var(--control)', strokeDasharray: '3 4' }
+            }
             content={content}
           />
           {metric.form === 'bar' ? (
             <Bar
               dataKey="value"
               fill={color}
-              radius={[4, 4, 0, 0]}
-              maxBarSize={24}
+              radius={[5, 5, 0, 0]}
+              maxBarSize={22}
               isAnimationActive={false}
             />
           ) : (
-            <Line
-              dataKey="value"
-              stroke={color}
-              strokeWidth={2}
-              strokeLinecap="round"
-              // Dots keep a single recorded night visible between gaps.
-              dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
-              activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }}
-              isAnimationActive={false}
-            />
+            <>
+              <Area
+                dataKey="value"
+                stroke="none"
+                fill={`url(#${fade})`}
+                activeDot={false}
+                isAnimationActive={false}
+              />
+              <Line
+                dataKey="value"
+                stroke={color}
+                strokeWidth={2}
+                strokeLinecap="round"
+                // Dots keep a single recorded night visible between gaps.
+                dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
+                activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
+            </>
           )}
         </ComposedChart>
       </ResponsiveContainer>

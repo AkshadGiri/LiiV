@@ -29,7 +29,7 @@ export function IntegrationCard({
   const { id, available, connection } = integration;
   const { name, icon: Icon, imports } = PROVIDERS[id];
   return (
-    <li className="rounded-lg border bg-surface p-5">
+    <li className="rounded-lg border bg-surface p-5 shadow-panel sm:p-6">
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
         <div className="min-w-0 flex-1">

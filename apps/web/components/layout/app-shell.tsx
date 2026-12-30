@@ -24,14 +24,14 @@ function MobileNav() {
         <Menu aria-hidden />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 data-[state=open]:animate-fade" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-50 w-64 border-r bg-surface p-3"
+          className="fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto border-r bg-surface p-3 shadow-popover data-[state=open]:animate-fade"
         >
           <div className="mb-4 flex h-9 items-center justify-between pl-2.5">
             <Dialog.Title>
-              <Wordmark className="h-5" />
+              <Wordmark className="h-6" />
             </Dialog.Title>
             <Dialog.Close
               aria-label="Close navigation"
@@ -50,24 +50,32 @@ function MobileNav() {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r bg-surface p-3 md:block">
-        <Link href="/overview" className="mb-4 flex h-9 w-fit items-center rounded-md px-2.5">
-          <Wordmark className="h-5" />
-        </Link>
-        <NavLinks />
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-surface md:flex">
+        {/* As tall as the header, so both lines meet. */}
+        <div className="flex h-15 shrink-0 items-center border-b px-5">
+          <Link
+            href="/overview"
+            className="rounded-md transition-opacity duration-150 hover:opacity-80"
+          >
+            <Wordmark className="h-6" />
+          </Link>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <NavLinks />
+        </div>
       </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 md:px-8">
+      <div className="page-glow min-w-0 bg-no-repeat">
+        <header className="sticky top-0 z-30 flex h-15 items-center gap-2 border-b bg-background px-4 md:px-8">
           <MobileNav />
           <SearchBox />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1">
             <NotificationBell />
             <ThemeToggle />
             <UserMenu />
           </div>
         </header>
         <DemoBanner />
-        <main className="mx-auto max-w-5xl px-4 py-8 md:px-8">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8 md:px-8">{children}</main>
       </div>
     </div>
   );

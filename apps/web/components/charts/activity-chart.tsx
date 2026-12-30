@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { CATEGORIES } from '@/lib/categories';
 import { formatDay, formatNumber } from '@/lib/format';
-import { AXIS, ChartFrame, chartTooltip } from './chart-frame';
+import { AXIS, ChartFrame, ChartLegend, chartTooltip, CURSOR, GRID } from './chart-frame';
 
 type Day = Overview['daily'][number];
 
@@ -34,17 +34,7 @@ const DayTooltip = chartTooltip<Day>((day) => ({
 export function ActivityChart({ daily }: { daily: Overview['daily'] }) {
   return (
     <>
-      <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {ACTIVITY_CATEGORIES.map((category) => (
-          <li key={category} className="flex items-center gap-1.5">
-            <span
-              className="size-2.5 rounded-sm"
-              style={{ background: CATEGORIES[category].color }}
-            />
-            {CATEGORIES[category].label}
-          </li>
-        ))}
-      </ul>
+      <ChartLegend items={ACTIVITY_CATEGORIES.map((category) => CATEGORIES[category])} />
       <ChartFrame
         label="Records per day by category"
         table={{
@@ -59,15 +49,12 @@ export function ActivityChart({ daily }: { daily: Overview['daily'] }) {
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={daily} margin={{ top: 4, right: 0, bottom: 0, left: -16 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
+          <BarChart data={daily} margin={{ top: 4, right: 0, bottom: 0, left: -12 }}>
+            <CartesianGrid {...GRID} />
             <XAxis dataKey="date" tickFormatter={shortDay} minTickGap={32} {...AXIS} />
-            <YAxis allowDecimals={false} axisLine={false} {...AXIS} />
-            <Tooltip
-              cursor={{ fill: 'var(--surface-muted)', stroke: 'none' }}
-              content={DayTooltip}
-            />
-            <BarStack radius={[4, 4, 0, 0]}>
+            <YAxis allowDecimals={false} width={40} {...AXIS} />
+            <Tooltip cursor={CURSOR} content={DayTooltip} />
+            <BarStack radius={[5, 5, 0, 0]}>
               {ACTIVITY_CATEGORIES.map((category) => (
                 <Bar
                   key={category}
@@ -75,7 +62,7 @@ export function ActivityChart({ daily }: { daily: Overview['daily'] }) {
                   dataKey={(day: Day) => count(day, category)}
                   fill={CATEGORIES[category].color}
                   stroke="var(--surface)"
-                  maxBarSize={24}
+                  maxBarSize={22}
                   isAnimationActive={false}
                 />
               ))}

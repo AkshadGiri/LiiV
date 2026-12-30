@@ -27,7 +27,9 @@ export function ThemePicker() {
           key={value}
           className={cn(
             'cursor-pointer rounded px-3.5 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-accent',
-            mounted && theme === value ? 'bg-surface-muted font-medium' : 'text-muted',
+            mounted && theme === value
+              ? 'bg-accent-soft font-medium'
+              : 'text-muted hover:text-foreground',
           )}
         >
           <input
