@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const integrationIdSchema = z.enum(['github', 'google_calendar']);
+export const integrationIdSchema = z.enum(['github', 'google_calendar', 'gitlab']);
 export type IntegrationId = z.infer<typeof integrationIdSchema>;
 
 export const jobStatusSchema = z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED']);

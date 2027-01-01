@@ -25,6 +25,8 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optional(z.string()),
   GITHUB_CLIENT_ID: optional(z.string()),
   GITHUB_CLIENT_SECRET: optional(z.string()),
+  GITLAB_CLIENT_ID: optional(z.string()),
+  GITLAB_CLIENT_SECRET: optional(z.string()),
   /** Encrypts stored provider tokens. Integrations are unavailable without it. */
   ENCRYPTION_KEY: optional(
     z.string().refine((value) => Buffer.from(value, 'base64').length === 32, {

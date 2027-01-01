@@ -2,6 +2,8 @@ import type { OAuthProviderId } from '@liiv/shared';
 import { z } from 'zod';
 import type { Env } from '../../../config/env';
 
+export type IntegrationOAuthProviderId = OAuthProviderId | 'gitlab';
+
 export interface OAuthProfile {
   accountId: string;
   /** Only set when the provider confirms that the user controls it. */
@@ -18,7 +20,7 @@ export interface OAuthEndpoints {
 
 export const OAUTH_ENDPOINTS = Symbol('OAUTH_ENDPOINTS');
 
-export const DEFAULT_OAUTH_ENDPOINTS: Record<OAuthProviderId, OAuthEndpoints> = {
+export const DEFAULT_OAUTH_ENDPOINTS: Record<IntegrationOAuthProviderId, OAuthEndpoints> = {
   google: {
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
@@ -29,6 +31,11 @@ export const DEFAULT_OAUTH_ENDPOINTS: Record<OAuthProviderId, OAuthEndpoints> = 
     tokenUrl: 'https://github.com/login/oauth/access_token',
     apiUrl: 'https://api.github.com',
   },
+  gitlab: {
+    authorizeUrl: 'https://gitlab.com/oauth/authorize',
+    tokenUrl: 'https://gitlab.com/oauth/token',
+    apiUrl: 'https://gitlab.com/api/v4',
+  },
 };
 
 export interface OAuthClient {
@@ -37,11 +44,13 @@ export interface OAuthClient {
 }
 
 /** The app's credentials at a provider, or null when they are not configured. */
-export function oauthClient(env: Env, provider: OAuthProviderId): OAuthClient | null {
+export function oauthClient(env: Env, provider: IntegrationOAuthProviderId): OAuthClient | null {
   const [id, secret] =
     provider === 'google'
       ? [env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET]
-      : [env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET];
+      : provider === 'gitlab'
+        ? [env.GITLAB_CLIENT_ID, env.GITLAB_CLIENT_SECRET]
+        : [env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET];
   return id && secret ? { id, secret } : null;
 }
 

@@ -9,6 +9,7 @@ const SOURCES = [
   { id: 'csv', name: 'CSV import', isSimulated: false },
   { id: 'github', name: 'GitHub', isSimulated: false },
   { id: 'google_calendar', name: 'Google Calendar', isSimulated: false },
+  { id: 'gitlab', name: 'GitLab', isSimulated: false },
   { id: 'demo', name: 'Simulated demo data', isSimulated: true },
 ];
 

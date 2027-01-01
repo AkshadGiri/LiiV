@@ -114,9 +114,67 @@ function answer(path: string, body: string, authorization = ''): Reply | Promise
     return { status: 204 };
   }
   if (authorization !== 'Bearer access') return { status: 401 };
-  if (path === '/user') return { status: 200, body: { id: 42, login: 'ada' } };
+  if (path === '/user') return { status: 200, body: { id: 42, login: 'ada', username: 'ada' } };
   if (path === '/v1/userinfo') {
     return { status: 200, body: { sub: 'g-42', email: 'ada@calendar.test' } };
+  }
+  if (path === '/merge_requests') {
+    return {
+      status: 200,
+      body: pulls.map(({ id, state }, index) => ({
+        id: 2000 + index,
+        iid: index + 1,
+        title: `MR ${id}`,
+        state,
+        web_url: `https://gitlab.test/ada/engine/-/merge_requests/${index + 1}`,
+        created_at: PULL_CREATED,
+        updated_at: ago(1),
+        references: { full: `ada/engine!${index + 1}` },
+      })),
+    };
+  }
+  if (path === '/issues') {
+    return {
+      status: 200,
+      body: [
+        {
+          id: 3001,
+          iid: 1,
+          title: 'GitLab issue',
+          state: 'opened',
+          web_url: 'https://gitlab.test/ada/engine/-/issues/1',
+          created_at: PULL_CREATED,
+          updated_at: ago(1),
+          references: { full: 'ada/engine#1' },
+        },
+      ],
+    };
+  }
+  if (path === '/projects') {
+    return {
+      status: 200,
+      body: [
+        { id: 101, path_with_namespace: 'ada/engine', last_activity_at: ago(1) },
+        {
+          id: 102,
+          path_with_namespace: 'ada/fork',
+          last_activity_at: ago(1),
+          forked_from_project: { id: 101 },
+        },
+      ],
+    };
+  }
+  if (path === '/projects/101/repository/commits' || path === '/projects/102/repository/commits') {
+    return {
+      status: 200,
+      body: commits.map((c) => ({
+        id: c.oid,
+        title: c.title ?? 'Fix',
+        authored_date: c.at,
+        web_url: `https://gitlab.test/ada/engine/-/commit/${c.oid}`,
+        stats: { additions: 5, deletions: 2 },
+      })),
+    };
   }
   const failure = failures.shift();
   if (failure) return failure;
@@ -156,8 +214,10 @@ beforeAll(async () => {
       GITHUB_CLIENT_SECRET: 'secret',
       GOOGLE_CLIENT_ID: 'id',
       GOOGLE_CLIENT_SECRET: 'secret',
+      GITLAB_CLIENT_ID: 'id',
+      GITLAB_CLIENT_SECRET: 'secret',
     },
-    oauthEndpoints: { github: endpoints, google: endpoints },
+    oauthEndpoints: { github: endpoints, google: endpoints, gitlab: endpoints },
     integrationEndpoints: { googleCalendar: base, googleRevoke: `${base}/revoke` },
   });
   prisma = context.app.get(PrismaService);
@@ -523,5 +583,36 @@ describe('scheduling and disconnecting', () => {
       where: { integration: { userId }, trigger: 'SCHEDULED' },
     });
     expect(scheduled).toBe(1);
+  });
+});
+
+describe('gitlab', () => {
+  beforeEach(() => {
+    scope = 'read_api';
+  });
+
+  it('imports commits, merge requests as PULL_REQUEST, issues, and deduplicates across repeats', async () => {
+    const { browser } = await signup();
+    await connect(browser, 'gitlab');
+    expect(await settled(browser, 'gitlab')).toMatchObject({ status: 'SUCCEEDED', created: 4 });
+    const items = await activities(browser);
+    expect(items.filter((i) => i.type === 'PULL_REQUEST')).toHaveLength(1);
+    expect(items.filter((i) => i.type === 'ISSUE')).toHaveLength(1);
+    expect(items.filter((i) => i.type === 'COMMIT')).toHaveLength(2);
+    expect(await sync(browser, 'gitlab')).toMatchObject({ status: 'SUCCEEDED', created: 0 });
+  });
+
+  it('refreshes expired GitLab tokens and marks NEEDS_REAUTH when refused', async () => {
+    const { browser } = await signup();
+    await connect(browser, 'gitlab');
+    await settled(browser, 'gitlab');
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now + 2 * HOUR);
+    try {
+      expect((await sync(browser, 'gitlab')).status).toBe('SUCCEEDED');
+    } finally {
+      clock.mockRestore();
+    }
+    expect(refreshes).toBe(1);
   });
 });

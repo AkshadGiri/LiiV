@@ -147,6 +147,24 @@ describe('integrations', () => {
     expect(screen.queryByRole('link', { name: 'Connect GitHub' })).toBeNull();
     expect(screen.queryByLabelText('CSV file')).toBeNull();
   });
+
+  it('renders GitLab integration card when configured and unavailable state when unconfigured', async () => {
+    const gitlabUnavailable: IntegrationInfo = { id: 'gitlab', available: false, connection: null };
+    const { unmount } = renderApp(<IntegrationsContent />);
+    unmount();
+
+    serve({ integrations: [gitlabUnavailable] });
+    renderApp(<IntegrationsContent />);
+    expect(await screen.findByRole('heading', { name: 'GitLab' })).toBeVisible();
+    expect(screen.getByText(/GitLab is not set up on this LiiV server/)).toBeVisible();
+    unmount();
+
+    const gitlabAvailable: IntegrationInfo = { id: 'gitlab', available: true, connection: null };
+    serve({ integrations: [gitlabAvailable] });
+    renderApp(<IntegrationsContent />);
+    const connectLink = await screen.findByRole('link', { name: 'Connect GitLab' });
+    expect(connectLink).toHaveAttribute('href', '/api/integrations/gitlab/connect');
+  });
 });
 
 describe('CSV import', () => {

@@ -160,6 +160,7 @@ model AuditLog {
 enum IntegrationProvider {
   GITHUB
   GOOGLE_CALENDAR
+  GITLAB
 }
 
 enum IntegrationStatus {

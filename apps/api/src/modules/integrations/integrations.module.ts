@@ -5,6 +5,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ConnectionService } from './connection.service';
 import { CredentialVault } from './credential-vault';
 import { GitHubAdapter } from './github.adapter';
+import { GitLabAdapter } from './gitlab.adapter';
 import { GoogleCalendarAdapter } from './google-calendar.adapter';
 import { DEFAULT_INTEGRATION_ENDPOINTS, INTEGRATION_ENDPOINTS } from './integration.adapter';
 import { IntegrationsController } from './integrations.controller';
@@ -19,6 +20,7 @@ import { SyncService } from './sync.service';
     CredentialVault,
     GitHubAdapter,
     GoogleCalendarAdapter,
+    GitLabAdapter,
     IntegrationsService,
     SyncService,
     { provide: INTEGRATION_ENDPOINTS, useValue: DEFAULT_INTEGRATION_ENDPOINTS },

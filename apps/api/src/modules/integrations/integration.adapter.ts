@@ -1,7 +1,7 @@
-import type { ActivityCategory, IntegrationId, OAuthProviderId } from '@liiv/shared';
+import type { ActivityCategory, IntegrationId } from '@liiv/shared';
 import { z } from 'zod';
 import type { ActivityRecord } from '../activities/activity.records';
-import type { OAuthClient } from '../auth/oauth/oauth.providers';
+import type { IntegrationOAuthProviderId, OAuthClient } from '../auth/oauth/oauth.providers';
 
 export const DAY_MS = 86_400_000;
 /** How far back the first sync goes. Matches the longest range the dashboards show. */
@@ -47,7 +47,7 @@ export interface IntegrationAdapter {
   /** What its records are about. */
   readonly category: ActivityCategory;
   /** The OAuth app whose credentials are used. */
-  readonly oauthProvider: OAuthProviderId;
+  readonly oauthProvider: IntegrationOAuthProviderId;
   /** Provider-specific parameters of the consent page, including the scope. */
   authorization(options: { includePrivate: boolean }): Record<string, string>;
   /** Exchanges the code and identifies the account. */
