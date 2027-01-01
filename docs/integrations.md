@@ -5,6 +5,7 @@ Setup steps are in the [README](../README.md#google-and-github).
 | Source          | Reads                                                          | Access requested                        |
 | --------------- | -------------------------------------------------------------- | --------------------------------------- |
 | GitHub          | Commits, pull requests and issues you wrote                    | `read:user`, plus `repo` if you opt in  |
+| GitLab          | Commits, merge requests (`PULL_REQUEST`) and issues you wrote  | `read_api` (read-only)                  |
 | Google Calendar | Finished meetings with at least two people, and focus time     | `openid email calendar.events.readonly` |
 | CSV             | Workouts, sleep, reading                                       | None                                    |
 | Health Connect  | Planned. Android shares it only with an app on the same device | -                                       |

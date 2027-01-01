@@ -21,7 +21,7 @@ export const ORIGIN = 'http://localhost:3000';
 
 interface Options {
   env?: Partial<Env>;
-  oauthEndpoints?: typeof DEFAULT_OAUTH_ENDPOINTS;
+  oauthEndpoints?: Partial<typeof DEFAULT_OAUTH_ENDPOINTS>;
   integrationEndpoints?: IntegrationEndpoints;
 }
 
@@ -57,7 +57,7 @@ export async function createApp({
       },
     })
     .overrideProvider(OAUTH_ENDPOINTS)
-    .useValue(oauthEndpoints ?? DEFAULT_OAUTH_ENDPOINTS)
+    .useValue({ ...DEFAULT_OAUTH_ENDPOINTS, ...oauthEndpoints })
     .overrideProvider(INTEGRATION_ENDPOINTS)
     .useValue(integrationEndpoints ?? DEFAULT_INTEGRATION_ENDPOINTS)
     .overrideProvider(JOB_BACKOFF_MS)

@@ -7,6 +7,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { type OAuthClient, oauthClient } from '../auth/oauth/oauth.providers';
 import { CredentialVault } from './credential-vault';
 import { GitHubAdapter } from './github.adapter';
+import { GitLabAdapter } from './gitlab.adapter';
 import { GoogleCalendarAdapter } from './google-calendar.adapter';
 import {
   type Credentials,
@@ -35,8 +36,9 @@ export class ConnectionService {
     private readonly vault: CredentialVault,
     github: GitHubAdapter,
     googleCalendar: GoogleCalendarAdapter,
+    gitlab: GitLabAdapter,
   ) {
-    this.adapters = { GITHUB: github, GOOGLE_CALENDAR: googleCalendar };
+    this.adapters = { GITHUB: github, GOOGLE_CALENDAR: googleCalendar, GITLAB: gitlab };
   }
 
   adapter(provider: IntegrationProvider): IntegrationAdapter {

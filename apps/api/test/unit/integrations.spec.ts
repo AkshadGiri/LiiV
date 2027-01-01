@@ -1,8 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { parseEnv } from '../../src/config/env';
+import { DEFAULT_OAUTH_ENDPOINTS } from '../../src/modules/auth/oauth/oauth.providers';
 import { CredentialVault } from '../../src/modules/integrations/credential-vault';
+import {
+  GitLabAdapter,
+  normalizeCommit,
+  normalizeIssue,
+  normalizeMergeRequest,
+} from '../../src/modules/integrations/gitlab.adapter';
+import { MissingScopeError } from '../../src/modules/integrations/integration.adapter';
 import { normalizeEvent } from '../../src/modules/integrations/google-calendar.adapter';
-import { retryTime } from '../../src/modules/integrations/provider-client';
+import { ReauthRequiredError, retryTime } from '../../src/modules/integrations/provider-client';
 import { TEST_ENV } from '../integration/test-env';
 
 const vaultWith = (key: Buffer) =>
@@ -88,5 +96,97 @@ describe('normalizeEvent', () => {
     ['out-of-office', { eventType: 'outOfOffice' }],
   ])('skips %s events', (_name, change) => {
     expect(normalizeEvent({ ...event, ...change }, now)).toBeNull();
+  });
+});
+
+describe('GitLabAdapter & normalizers', () => {
+  it('requests minimal read_api scope and never alters sign-in providers', () => {
+    const adapter = new GitLabAdapter(DEFAULT_OAUTH_ENDPOINTS);
+    expect(adapter.id).toBe('gitlab');
+    expect(adapter.oauthProvider).toBe('gitlab');
+    expect(adapter.authorization()).toEqual({ scope: 'read_api' });
+  });
+
+  it('normalizes merge requests as PULL_REQUEST and commits/issues with stable externalIds', () => {
+    const mr = normalizeMergeRequest({
+      id: 901,
+      iid: 14,
+      title: 'Add cache layer',
+      state: 'opened',
+      web_url: 'https://gitlab.com/ada/core/-/merge_requests/14',
+      created_at: '2026-03-01T10:00:00Z',
+      updated_at: '2026-03-02T10:00:00Z',
+      references: { full: 'ada/core!14' },
+    });
+    expect(mr).toMatchObject({
+      externalId: 'pull:901',
+      type: 'PULL_REQUEST',
+      title: 'Add cache layer',
+      detail: {
+        table: 'coding',
+        data: { repository: 'ada/core', reference: '!14', state: 'opened' },
+      },
+    });
+
+    const issue = normalizeIssue({
+      id: 502,
+      iid: 8,
+      title: 'Document deployment',
+      state: 'closed',
+      web_url: 'https://gitlab.com/ada/core/-/issues/8',
+      created_at: '2026-03-03T12:00:00Z',
+      updated_at: '2026-03-04T12:00:00Z',
+      references: { full: 'ada/core#8' },
+    });
+    expect(issue).toMatchObject({
+      externalId: 'issue:502',
+      type: 'ISSUE',
+      detail: {
+        table: 'coding',
+        data: { repository: 'ada/core', reference: '#8', state: 'closed' },
+      },
+    });
+
+    const commit = normalizeCommit('ada/core', {
+      id: 'abc12345',
+      title: 'Fix parser',
+      authored_date: '2026-03-05T08:00:00Z',
+      web_url: 'https://gitlab.com/ada/core/-/commit/abc12345',
+      stats: { additions: 12, deletions: 4 },
+    });
+    expect(commit).toMatchObject({
+      externalId: 'commit:abc12345',
+      type: 'COMMIT',
+      title: 'Fix parser',
+      detail: {
+        table: 'coding',
+        data: { repository: 'ada/core', reference: 'abc12345', additions: 12, deletions: 4 },
+      },
+    });
+  });
+
+  it('rejects missing read_api scope and revoked refresh tokens', async () => {
+    const adapter = new GitLabAdapter(DEFAULT_OAUTH_ENDPOINTS);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = jest.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ access_token: 'tok', scope: 'read_user' }), { status: 200 }),
+      ),
+    ) as typeof fetch;
+    try {
+      await expect(adapter.authenticate({ code: 'abc' })).rejects.toThrow(MissingScopeError);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    await expect(
+      adapter.refresh({ id: 'id', secret: 'sec' }, { accessToken: 'tok' }),
+    ).rejects.toThrow(ReauthRequiredError);
+  });
+
+  it('defaults GITLAB_CLIENT_ID and GITLAB_CLIENT_SECRET to undefined when empty', () => {
+    const env = parseEnv({ ...TEST_ENV, GITLAB_CLIENT_ID: '', GITLAB_CLIENT_SECRET: '' });
+    expect(env.GITLAB_CLIENT_ID).toBeUndefined();
+    expect(env.GITLAB_CLIENT_SECRET).toBeUndefined();
   });
 });

@@ -21,7 +21,11 @@ import { PrismaService } from '../../database/prisma.service';
 import { ActivityWriter } from '../activities/activity.writer';
 import { AuditService } from '../audit/audit.service';
 import { RollupService } from '../analytics/rollup.service';
-import { OAUTH_ENDPOINTS, type OAuthEndpoints } from '../auth/oauth/oauth.providers';
+import {
+  DEFAULT_OAUTH_ENDPOINTS,
+  OAUTH_ENDPOINTS,
+  type OAuthEndpoints,
+} from '../auth/oauth/oauth.providers';
 import { OAuthStateService } from '../auth/oauth/oauth-state.service';
 import { ConnectionService, toProvider } from './connection.service';
 import { type ConnectedAccount, MissingScopeError } from './integration.adapter';
@@ -108,7 +112,9 @@ export class IntegrationsService {
 
     const adapter = this.connections.adapter(provider);
     const { state, challenge } = await this.states.issue(purposeOf(id), { userId, includePrivate });
-    const url = new URL(this.endpoints[adapter.oauthProvider]!.authorizeUrl);
+    const endpoint =
+      this.endpoints[adapter.oauthProvider] ?? DEFAULT_OAUTH_ENDPOINTS[adapter.oauthProvider];
+    const url = new URL(endpoint.authorizeUrl);
     url.search = new URLSearchParams({
       response_type: 'code',
       client_id: client.id,
