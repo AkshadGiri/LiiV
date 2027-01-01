@@ -47,7 +47,25 @@ Never commit passwords, keys, `.env` files or personal records, and use only a d
 - Fill in the AI section of the template.
 - Fix failing checks and merge conflicts before you ask for a review.
 
-A maintainer reviews every pull request before it is merged. Please allow a few days before you ask again.
+A maintainer reviews every pull request before it is merged. Please allow two days before you ask again.
+
+## Winter of Code Social
+
+LiiV takes part in [Winter of Code Social](https://woc.codesocial.tech) (WOCS) 2026, until 31 January 2027. To earn points:
+
+1. [Register](https://woc.codesocial.tech/get-involved) as a contributor and read the
+   [WOCS guidelines](https://woc.codesocial.tech/guidelines).
+2. Pick an issue with the label `wocs`. Its level says how large it is.
+3. Say in your pull request that you take part. Before merging, check that it has the label `wocs` and one level. Points depend on them.
+
+| Label     | Points | For                                          |
+| --------- | ------ | -------------------------------------------- |
+| `level 1` | 2      | Documentation, typos and good first issues   |
+| `level 2` | 5      | Bug fixes, tests and small features          |
+| `level 3` | 11     | Large features, refactoring and architecture |
+
+The level follows the work in the final pull request, so it can differ from the issue. Ask general questions in LiiV's forum on the
+[Code Social Discord](https://discord.gg/MSTNyRSPYW), and questions about an issue on that issue. You are welcome without WOCS too.
 
 ## Be polite
 

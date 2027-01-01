@@ -12,6 +12,10 @@ Closes #
 
 <!-- AI is allowed, but must be mentioned. Name the tool and what you used it for, or write "None". -->
 
+## Winter of Code Social
+
+<!-- Write "Yes" if you are registered and take part, or "No". -->
+
 ## Checklist
 
 - [ ] I starred the repository

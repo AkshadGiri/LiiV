@@ -13,9 +13,16 @@ jobs:
     # Copies of this repository must not call someone else's site.
     if: github.repository == 'AkshadGiri/LiiV'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - run: >
-          curl --fail --silent --show-error --max-time 90
-          --retry 6 --retry-delay 15 --retry-all-errors
-          https://liiv.onrender.com/api/health/ready
+      # While it wakes, the host often answers 502 at once, and not every request starts it.
+      - run: |
+          for attempt in $(seq 1 24); do
+            status=$(curl --silent --max-time 90 --output /dev/null --write-out '%{http_code}' \
+              https://liiv.onrender.com/api/health/ready || true)
+            echo "Attempt $attempt: $status"
+            if [ "$status" = 200 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::LiiV did not wake up. Open https://liiv.onrender.com to see if it works."
+          exit 1

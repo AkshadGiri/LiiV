@@ -339,7 +339,7 @@ Connect.
 
 ## Contributing
 
-Contributions are welcome, also your first one. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a
+Contributions are welcome, also your first one. LiiV takes part in [Winter of Code Social](https://woc.codesocial.tech) 2026. Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a
 [good first issue](https://github.com/AkshadGiri/LiiV/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). In short: star
 the repository, be polite, wait to be assigned, and mention it if you use AI.
 
