@@ -62,7 +62,10 @@ test('reset a forgotten password', async ({ page, browser }) => {
 test('settings persist after a reload', async ({ page }) => {
   await signup(page);
   await page.goto('/settings');
+  // Wait for the existing profile to populate before editing it.
+  await expect(page.getByLabel('Name')).toHaveValue('Ada Lovelace');
   await page.getByLabel('Name').fill('Grace');
+  await expect(page.getByLabel('Name')).toHaveValue('Grace');
   await page.getByLabel('Timezone').selectOption('Asia/Tokyo');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
