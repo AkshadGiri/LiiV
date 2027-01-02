@@ -12,6 +12,7 @@ import { Comparison, StatCell, StatFromApi, StatGrid } from '@/components/ui/sta
 import { ActivityRow } from '@/features/activity/activity-row';
 import { AddActivityButton } from '@/features/activity/add-activity-dialog';
 import { useOverview } from '@/features/analytics/queries';
+import { GoalsSection } from '@/features/goals/goals-section';
 import { ConnectedSources } from '@/features/integrations/connected-sources';
 import { RangePicker } from '@/features/range/range-picker';
 import { useDateRange } from '@/features/range/use-date-range';
@@ -62,6 +63,7 @@ export function OverviewContent() {
         ) : (
           <OverviewCharts data={overview.data} />
         )}
+        <GoalsSection />
         <RecentActivity timezone={account.timezone} />
         <ConnectedSources />
       </div>

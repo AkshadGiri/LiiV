@@ -8,6 +8,6 @@ import { RollupService } from './rollup.service';
 @Module({
   controllers: [AnalyticsController],
   providers: [AnalyticsCache, AnalyticsRepository, AnalyticsService, RollupService],
-  exports: [AnalyticsCache, AnalyticsService, RollupService],
+  exports: [AnalyticsCache, AnalyticsRepository, AnalyticsService, RollupService],
 })
 export class AnalyticsModule {}

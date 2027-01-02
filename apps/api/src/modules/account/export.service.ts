@@ -126,6 +126,7 @@ export class ExportService {
         insightAnswers: { omit: { userId: true } },
         insightReports: { omit: { userId: true } },
         dashboards: { omit: { userId: true } },
+        goals: { omit: { userId: true } },
         apiKeys: {
           select: { name: true, preview: true, scopes: true, createdAt: true, expiresAt: true },
         },

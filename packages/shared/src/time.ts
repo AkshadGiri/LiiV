@@ -42,6 +42,13 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** Monday to Sunday of the week that includes `today`. */
+export function currentWeek(today: string): { from: string; to: string } {
+  const daysSinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const from = addDays(today, -daysSinceMonday);
+  return { from, to: addDays(from, 6) };
+}
+
 /** Monday to Sunday of the last week that has ended. */
 export function lastFullWeek(today: string): { from: string; to: string } {
   const daysSinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;

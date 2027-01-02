@@ -5,6 +5,7 @@ export * from './analytics';
 export * from './dashboards';
 export * from './developer';
 export * from './format';
+export * from './goals';
 export * from './insights';
 export * from './integrations';
 export * from './notifications';

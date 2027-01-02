@@ -44,6 +44,7 @@ model User {
   insightAnswers InsightAnswer[]
   insightReports InsightReport[]
   dashboards     Dashboard[]
+  goals          Goal[]
   webhooks       Webhook[]
   notifications  Notification[]
 
@@ -535,6 +536,23 @@ model Dashboard {
 
   @@index([userId, createdAt])
   @@map("dashboards")
+}
+
+/// A weekly target set by the user on an additive metric.
+model Goal {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  category  ActivityCategory
+  stat      String
+  target    Int
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stat])
+  @@index([userId, createdAt])
+  @@map("goals")
 }
 
 /// An address that is told about events.
