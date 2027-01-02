@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from '@liiv/shared';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -61,6 +62,27 @@ describe('LoginForm', () => {
 });
 
 describe('SignupForm', () => {
+  it('toggles the password while preserving its hint and autocomplete', async () => {
+    const fetch = mockApi(201, {});
+    renderApp(<SignupForm />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Ada');
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
+    const password = screen.getByLabelText('Password');
+    await userEvent.type(password, 'long enough password');
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('autocomplete', 'new-password');
+    expect(password).toHaveAccessibleDescription(`At least ${PASSWORD_MIN_LENGTH} characters`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('long enough password');
+    expect(password).toHaveAccessibleDescription(`At least ${PASSWORD_MIN_LENGTH} characters`);
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('long enough password');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('sends the browser timezone and opens the overview', async () => {
     const fetch = mockApi(201, { data: null, meta: { requestId: 'r' } });
     renderApp(<SignupForm />);
