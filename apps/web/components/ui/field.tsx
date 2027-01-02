@@ -24,28 +24,41 @@ interface FieldProps {
   hint?: ReactNode;
 }
 
-/** A labelled input whose hint and error are announced by screen readers. */
-export function TextField({
+type TextFieldProps = FieldProps & ComponentProps<'input'>;
+
+/** Shares the input, label and validation markup for text and password fields. */
+function InputField({
   label,
   error,
   hint,
   className,
+  trailing,
   ...props
-}: FieldProps & ComponentProps<'input'>) {
+}: TextFieldProps & { trailing?: ReactNode }) {
   const id = useId();
   const described = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const input = (
+    <input
+      id={id}
+      className={cn(controlStyles, trailing && 'pr-10', className)}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={described}
+      {...props}
+    />
+  );
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block font-medium">
         {label}
       </label>
-      <input
-        id={id}
-        className={cn(controlStyles, className)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={described}
-        {...props}
-      />
+      {trailing ? (
+        <div className="relative">
+          {input}
+          {trailing}
+        </div>
+      ) : (
+        input
+      )}
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-xs text-danger">
           {error}
@@ -59,6 +72,11 @@ export function TextField({
       )}
     </div>
   );
+}
+
+/** A labelled input whose hint and error are announced by screen readers. */
+export function TextField(props: TextFieldProps) {
+  return <InputField {...props} />;
 }
 
 export function SelectField({
