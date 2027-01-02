@@ -246,6 +246,7 @@ function GoalCard({
 }) {
   const labelId = useId();
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [draftTarget, setDraftTarget] = useState(String(goal.target));
   const [targetError, setTargetError] = useState<string>();
 
@@ -313,16 +314,34 @@ function GoalCard({
           >
             <Pencil aria-hidden />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Delete goal for ${statMeta.label}`}
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-          >
-            <Trash2 aria-hidden />
-          </Button>
+
+          {!confirmingDelete ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`Delete goal for ${statMeta.label}`}
+              onClick={() => setConfirmingDelete(true)}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              autoFocus
+              pending={remove.isPending}
+              onClick={() => remove.mutate()}
+              onBlur={() => {
+                if (!remove.isPending) {
+                  setConfirmingDelete(false);
+                }
+              }}
+            >
+              Confirm delete
+            </Button>
+          )}
         </div>
       </div>
 

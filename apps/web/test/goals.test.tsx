@@ -1,3 +1,4 @@
+
 import type { Goal } from '@liiv/shared';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,11 +39,13 @@ describe('GoalsSection', () => {
     const fetchMock = vi.fn<typeof fetch>((input, init) => {
       const path = (input as string).replace(/^\/api/, '');
       const method = init?.method ?? 'GET';
+
       if (path === '/goals' && method === 'GET') {
         return Promise.resolve(
           new Response(JSON.stringify({ data: currentGoals, meta }), { status: 200 }),
         );
       }
+
       if (path === '/goals' && method === 'POST') {
         const created: Goal = {
           ...sampleGoal,
@@ -53,24 +56,33 @@ describe('GoalsSection', () => {
           current: 60,
         };
         currentGoals = [...currentGoals, created];
+
         return Promise.resolve(
           new Response(JSON.stringify({ data: created, meta }), { status: 201 }),
         );
       }
+
       if (path === `/goals/${sampleGoal.id}` && method === 'PATCH') {
         currentGoals = currentGoals.map((g) =>
           g.id === sampleGoal.id ? { ...g, target: 120 } : g,
         );
+
         return Promise.resolve(
           new Response(JSON.stringify({ data: currentGoals[0], meta }), { status: 200 }),
         );
       }
+
       if (path === `/goals/${sampleGoal.id}` && method === 'DELETE') {
         currentGoals = currentGoals.filter((g) => g.id !== sampleGoal.id);
-        return Promise.resolve(new Response(JSON.stringify({ data: null, meta }), { status: 200 }));
+
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: null, meta }), { status: 200 }),
+        );
       }
+
       throw new Error(`Unexpected request: ${method} ${path}`);
     });
+
     vi.stubGlobal('fetch', fetchMock);
 
     renderApp(<GoalsSection />);
@@ -98,9 +110,41 @@ describe('GoalsSection', () => {
 
     await waitFor(() => expect(screen.getByText('45 / 120')).toBeVisible());
 
+    // First click should only display the confirmation button.
     await userEvent.click(screen.getByRole('button', { name: 'Delete goal for Pages read' }));
+
+    expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Pages read' })).toBeInTheDocument();
+
+    // The first click must not send a DELETE request.
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          (input as string).includes(`/goals/${sampleGoal.id}`) &&
+          init?.method === 'DELETE',
+      ),
+    ).toBe(false);
+
+    // Moving focus away should cancel the confirmation.
+    await userEvent.click(screen.getByText('45 / 120'));
+
+    expect(screen.queryByRole('button', { name: 'Confirm delete' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete goal for Pages read' })).toBeVisible();
+
+    // A second attempt followed by confirmation should delete the goal.
+    await userEvent.click(screen.getByRole('button', { name: 'Delete goal for Pages read' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+
     await waitFor(() =>
       expect(screen.queryByRole('progressbar', { name: 'Pages read' })).toBeNull(),
     );
+
+    expect(
+      fetchMock.mock.calls.some(
+        ([input, init]) =>
+          (input as string).includes(`/goals/${sampleGoal.id}`) &&
+          init?.method === 'DELETE',
+      ),
+    ).toBe(true);
   });
 });
