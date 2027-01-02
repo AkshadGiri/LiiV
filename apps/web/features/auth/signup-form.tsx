@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PASSWORD_MIN_LENGTH, type SignupInput, signupSchema } from '@liiv/shared';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/field';
+import { PasswordField, TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { errorMessage } from '@/lib/api';
 import { useStartSession } from './use-auth-form';
@@ -34,9 +34,8 @@ export function SignupForm() {
         error={formState.errors.email?.message}
         {...register('email')}
       />
-      <TextField
+      <PasswordField
         label="Password"
-        type="password"
         autoComplete="new-password"
         hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={formState.errors.password?.message}

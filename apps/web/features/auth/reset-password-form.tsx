@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { TextField } from '@/components/ui/field';
+import { PasswordField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { useHashToken } from '@/hooks/use-hash-token';
 import { api, errorMessage } from '@/lib/api';
@@ -62,9 +62,8 @@ export function ResetPasswordForm() {
           </Link>
         </Notice>
       )}
-      <TextField
+      <PasswordField
         label="New password"
-        type="password"
         autoComplete="new-password"
         hint={`At least ${PASSWORD_MIN_LENGTH} characters`}
         error={formState.errors.password?.message}

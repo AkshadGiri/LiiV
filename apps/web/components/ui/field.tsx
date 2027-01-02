@@ -1,5 +1,7 @@
-import { ChevronDown } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useId } from 'react';
+'use client';
+
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { type ComponentProps, type ReactNode, useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 export const controlStyles =
@@ -24,28 +26,41 @@ interface FieldProps {
   hint?: ReactNode;
 }
 
-/** A labelled input whose hint and error are announced by screen readers. */
-export function TextField({
+type TextFieldProps = FieldProps & ComponentProps<'input'>;
+
+/** Shares the input, label and validation markup for text and password fields. */
+function InputField({
   label,
   error,
   hint,
   className,
+  trailing,
   ...props
-}: FieldProps & ComponentProps<'input'>) {
+}: TextFieldProps & { trailing?: ReactNode }) {
   const id = useId();
   const described = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const input = (
+    <input
+      id={id}
+      className={cn(controlStyles, trailing && 'pr-10', className)}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={described}
+      {...props}
+    />
+  );
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block font-medium">
         {label}
       </label>
-      <input
-        id={id}
-        className={cn(controlStyles, className)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={described}
-        {...props}
-      />
+      {trailing ? (
+        <div className="relative">
+          {input}
+          {trailing}
+        </div>
+      ) : (
+        input
+      )}
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-xs text-danger">
           {error}
@@ -58,6 +73,35 @@ export function TextField({
         )
       )}
     </div>
+  );
+}
+
+/** A labelled input whose hint and error are announced by screen readers. */
+export function TextField(props: TextFieldProps) {
+  return <InputField {...props} />;
+}
+
+/** A password input with an accessible visibility toggle. */
+export function PasswordField(props: Omit<TextFieldProps, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <InputField
+      {...props}
+      type={visible ? 'text' : 'password'}
+      trailing={
+        <button
+          type="button"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          disabled={props.disabled}
+          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-md text-muted hover:text-foreground disabled:opacity-60"
+          onClick={() => setVisible((value) => !value)}
+        >
+          <Icon className="size-4" aria-hidden />
+        </button>
+      }
+    />
   );
 }
 
