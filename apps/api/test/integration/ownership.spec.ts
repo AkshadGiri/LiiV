@@ -370,6 +370,180 @@ describe('webhooks', () => {
     expect((await browser.post(`/api/developer/webhooks/${id}/test`)).status).toBe(202);
   });
 
+  it('resends a failed delivery as a new delivery with a valid signature, keeping the old row', async () => {
+    const { browser } = await signup();
+    const { id, secret } = await createWebhook(browser, ['activity.created']);
+    const data = {
+      activityId: randomUUID(),
+      activityType: 'TASK_COMPLETED',
+      category: 'PRODUCTIVITY',
+    };
+    const failed = await prisma.webhookDelivery.create({
+      data: {
+        webhookId: id,
+        event: 'activity.created',
+        data,
+        status: 'FAILED',
+        attempts: 5,
+        responseStatus: 500,
+        error: 'The address answered with status 500.',
+        createdAt: new Date(Date.now() - 60_000),
+      },
+    });
+    const res = await browser.post(`/api/developer/webhooks/${id}/deliveries/${failed.id}/resend`);
+    expect(res.status).toBe(202);
+    const resent = res.body.data as DeliveryInfo;
+    expect(resent.id).not.toBe(failed.id);
+    const rows = await eventually(
+      () => deliveriesOf(browser, id),
+      ([first]) => first?.id === resent.id && first.status === 'SUCCEEDED',
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      id: resent.id,
+      event: 'activity.created',
+      status: 'SUCCEEDED',
+    });
+    expect(rows[1]).toMatchObject({ id: failed.id, event: 'activity.created', status: 'FAILED' });
+    const hit = received.find((entry) => {
+      const parsed = JSON.parse(entry.body) as { id?: string };
+      return parsed.id === resent.id;
+    });
+    expect(hit).toBeDefined();
+    const { headers, body } = hit!;
+    const [, timestamp, signature] = /^t=(\d+),v1=(\w+)$/.exec(
+      headers['liiv-signature'] as string,
+    )!;
+    const expected = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
+    expect(signature).toBe(expected);
+    expect(JSON.parse(body)).toMatchObject({ id: resent.id, type: 'activity.created', data });
+  });
+
+  it('refuses to resend non-failed deliveries and deliveries on a switched-off webhook', async () => {
+    const { browser } = await signup();
+    const { id } = await createWebhook(browser, ['sync.failed']);
+    const make = (status: 'PENDING' | 'SUCCEEDED' | 'FAILED') =>
+      prisma.webhookDelivery.create({
+        data: {
+          webhookId: id,
+          event: 'ping',
+          data: { message: 'This is a test from LiiV.' },
+          status,
+        },
+      });
+    const pending = await make('PENDING');
+    const succeeded = await make('SUCCEEDED');
+    const failed = await make('FAILED');
+    const resend = (deliveryId: string) =>
+      browser.post(`/api/developer/webhooks/${id}/deliveries/${deliveryId}/resend`);
+    expect((await resend(pending.id)).status).toBe(409);
+    expect((await resend(succeeded.id)).status).toBe(409);
+    await browser.patch(`/api/developer/webhooks/${id}`).send({ enabled: false });
+    expect((await resend(failed.id)).status).toBe(409);
+    expect(await deliveriesOf(browser, id)).toHaveLength(3);
+  });
+
+  it('refuses to resend when privacy settings hide the category or the event is unknown', async () => {
+    const { browser } = await signup();
+    const { id } = await createWebhook(browser, [
+      'activity.created',
+      'import.completed',
+      'sync.failed',
+      'report.created',
+    ]);
+    const make = (event: string, data: Record<string, string | number>) =>
+      prisma.webhookDelivery.create({
+        data: { webhookId: id, event, data, status: 'FAILED', attempts: 5 },
+      });
+    const activity = await make('activity.created', {
+      activityId: randomUUID(),
+      activityType: 'SLEEP',
+      category: 'SLEEP',
+    });
+    const csvImport = await make('import.completed', {
+      importId: randomUUID(),
+      kind: 'sleep',
+      imported: 1,
+      invalid: 0,
+    });
+    const sync = await make('sync.failed', { provider: 'google_calendar', runId: randomUUID() });
+    const unknown = await make('unknown.event', {});
+    const ping = await make('ping', { message: 'This is a test from LiiV.' });
+    const report = await make('report.created', {
+      reportId: randomUUID(),
+      weekStart: '2026-03-02',
+    });
+    await browser.patch('/api/account/privacy').send({ apiCategories: ['FITNESS'] });
+    const resend = (deliveryId: string) =>
+      browser.post(`/api/developer/webhooks/${id}/deliveries/${deliveryId}/resend`);
+    for (const row of [activity, csvImport, sync, unknown]) {
+      expect((await resend(row.id)).status).toBe(403);
+    }
+    const pingRes = await resend(ping.id);
+    const reportRes = await resend(report.id);
+    expect(pingRes.status).toBe(202);
+    expect(reportRes.status).toBe(202);
+    const resentPing = pingRes.body.data as DeliveryInfo;
+    const resentReport = reportRes.body.data as DeliveryInfo;
+    const rows = await eventually(
+      () => deliveriesOf(browser, id),
+      (list) => list.filter((row) => row.status === 'SUCCEEDED').length === 2,
+    );
+    expect(rows).toHaveLength(8);
+    const sentIds = new Set(
+      received.map((entry) => (JSON.parse(entry.body) as { id?: string }).id),
+    );
+    expect(sentIds.has(resentPing.id)).toBe(true);
+    expect(sentIds.has(resentReport.id)).toBe(true);
+    for (const refused of [activity, csvImport, sync, unknown]) {
+      expect(sentIds.has(refused.id)).toBe(false);
+    }
+  });
+
+  it("refuses to resend another user's delivery or a delivery of another webhook", async () => {
+    const mine = await signup();
+    const first = await createWebhook(mine.browser, ['sync.failed']);
+    const second = await createWebhook(mine.browser, ['sync.failed']);
+    const d1 = await prisma.webhookDelivery.create({
+      data: { webhookId: first.id, event: 'ping', data: { message: 'a' }, status: 'FAILED' },
+    });
+    const d2 = await prisma.webhookDelivery.create({
+      data: { webhookId: second.id, event: 'ping', data: { message: 'b' }, status: 'FAILED' },
+    });
+    const stranger = (await signup()).browser;
+    expect(
+      (await stranger.post(`/api/developer/webhooks/${first.id}/deliveries/${d1.id}/resend`))
+        .status,
+    ).toBe(404);
+    expect(
+      (await mine.browser.post(`/api/developer/webhooks/${first.id}/deliveries/${d2.id}/resend`))
+        .status,
+    ).toBe(404);
+    expect(await deliveriesOf(mine.browser, first.id)).toHaveLength(1);
+    expect(await deliveriesOf(mine.browser, second.id)).toHaveLength(1);
+  });
+
+  it('refuses to resend when the webhook no longer receives that event', async () => {
+    const { browser } = await signup();
+    const { id } = await createWebhook(browser, ['sync.failed']);
+    const failed = await prisma.webhookDelivery.create({
+      data: {
+        webhookId: id,
+        event: 'activity.created',
+        data: {
+          activityId: randomUUID(),
+          activityType: 'TASK_COMPLETED',
+          category: 'PRODUCTIVITY',
+        },
+        status: 'FAILED',
+        attempts: 5,
+      },
+    });
+    const res = await browser.post(`/api/developer/webhooks/${id}/deliveries/${failed.id}/resend`);
+    expect(res.status).toBe(409);
+    expect(await deliveriesOf(browser, id)).toHaveLength(1);
+  });
+
   it('refuses private addresses, and webhooks of other users', async () => {
     const { browser } = await signup(strict);
     for (const url of [hook, 'https://192.168.1.1/', 'https://[::1]/', 'http://example.com/']) {

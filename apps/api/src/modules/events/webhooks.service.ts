@@ -12,9 +12,12 @@ import {
 } from '@nestjs/common';
 import {
   type ActivityCategory,
+  activityCategorySchema,
   type CreateWebhookInput,
   DELIVERY_LOG_DAYS,
   type DeliveryInfo,
+  importKindSchema,
+  integrationIdSchema,
   MAX_WEBHOOKS,
   type NewWebhook,
   type WebhookEvent,
@@ -29,6 +32,7 @@ import type { Env } from '../../config/env';
 import { PrismaService } from '../../database/prisma.service';
 import { JOB_BACKOFF_MS, type JobContext, JobsService } from '../../jobs/jobs.service';
 import { AuditService } from '../audit/audit.service';
+import { ConnectionService, toProvider } from '../integrations/connection.service';
 import { CredentialVault } from '../integrations/credential-vault';
 import { NotificationsService } from './notifications.service';
 import { postWebhook, refusalOf, WebhookSendError } from './webhook-sender';
@@ -40,6 +44,8 @@ const ATTEMPTS = 5;
 const MAX_FAILURES = 10;
 const HISTORY = 20;
 const jobSchema = z.object({ deliveryId: z.uuid() });
+const payloadSchema = z.record(z.string(), z.json());
+const REFUSED_RESEND = 'This delivery cannot be sent again.';
 
 export interface AppEvent {
   type: WebhookEvent;
@@ -60,6 +66,7 @@ export class WebhooksService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly jobs: JobsService,
     private readonly vault: CredentialVault,
+    private readonly connections: ConnectionService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
   ) {}
@@ -127,13 +134,41 @@ export class WebhooksService implements OnModuleInit {
     return rows.map(toDelivery);
   }
 
+  async resend(userId: string, id: string, deliveryId: string): Promise<DeliveryInfo> {
+    const webhook = await this.find(userId, id);
+    if (!webhook.enabled) throw new ConflictException('Switch this webhook on first.');
+    const row = await this.prisma.webhookDelivery.findFirst({
+      where: { id: deliveryId, webhookId: id },
+    });
+    if (!row) throw new NotFoundException('Delivery not found.');
+    if (row.status !== 'FAILED') {
+      throw new ConflictException('Only failed deliveries can be sent again.');
+    }
+    const parsed = payloadSchema.safeParse(row.data);
+    if (!parsed.success) throw new ForbiddenException(REFUSED_RESEND);
+    const category = this.categoryOf(row.event, parsed.data);
+    if (row.event !== PING && !webhook.events.includes(row.event)) {
+      throw new ConflictException('This webhook no longer receives this event.');
+    }
+    if (category) {
+      const allowed = await this.prisma.user.findFirst({
+        where: { id: userId, ...allowsCategory(category) },
+        select: { id: true },
+      });
+      if (!allowed) {
+        throw new ForbiddenException('Your privacy settings hide this category from programs.');
+      }
+    }
+    return toDelivery(await this.enqueue(id, row.event, parsed.data));
+  }
+
   async publish(userId: string, { type, category, data }: AppEvent): Promise<void> {
     const webhooks = await this.prisma.webhook.findMany({
       where: {
         userId,
         enabled: true,
         events: { has: type },
-        user: category && { preference: { apiCategories: { has: category } } },
+        user: allowsCategory(category),
       },
       select: { id: true },
     });
@@ -256,12 +291,37 @@ export class WebhooksService implements OnModuleInit {
     await this.prisma.webhookDelivery.updateMany({ where: { id }, data });
   }
 
+  private categoryOf(event: string, data: Record<string, unknown>): ActivityCategory | null {
+    if (event === PING || event === 'report.created') return null;
+    if (event === 'activity.created') {
+      const parsed = activityCategorySchema.safeParse(data.category);
+      if (!parsed.success) throw new ForbiddenException(REFUSED_RESEND);
+      return parsed.data;
+    }
+    if (event === 'import.completed') {
+      const kind = importKindSchema.safeParse(data.kind);
+      if (!kind.success) throw new ForbiddenException(REFUSED_RESEND);
+      const parsed = activityCategorySchema.safeParse(kind.data.toUpperCase());
+      if (!parsed.success) throw new ForbiddenException(REFUSED_RESEND);
+      return parsed.data;
+    }
+    if (event === 'sync.completed' || event === 'sync.failed') {
+      const provider = integrationIdSchema.safeParse(data.provider);
+      if (!provider.success) throw new ForbiddenException(REFUSED_RESEND);
+      return this.connections.adapter(toProvider(provider.data)).category;
+    }
+    throw new ForbiddenException(REFUSED_RESEND);
+  }
+
   private async find(userId: string, id: string): Promise<Webhook> {
     const row = await this.prisma.webhook.findFirst({ where: { id, userId } });
     if (!row) throw new NotFoundException('Webhook not found.');
     return row;
   }
 }
+
+const allowsCategory = (category?: ActivityCategory) =>
+  category ? { preference: { apiCategories: { has: category } } } : undefined;
 
 const contextOf = (id: string) => `webhook:${id}`;
 

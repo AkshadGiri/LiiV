@@ -177,7 +177,7 @@ function WebhookRow({ webhook: { id, url, events, enabled } }: { webhook: Webhoo
           </Button>
         </div>
       )}
-      {showLog && <Deliveries id={id} />}
+      {showLog && <Deliveries id={id} enabled={enabled} />}
     </li>
   );
 }
@@ -188,9 +188,18 @@ const STATUS: Record<DeliveryInfo['status'], { label: string; style: string }> =
   FAILED: { label: 'Failed', style: 'text-danger' },
 };
 
-function Deliveries({ id }: { id: string }) {
+function Deliveries({ id, enabled }: { id: string; enabled: boolean }) {
   const { data: account } = useAccount();
+  const client = useQueryClient();
   const deliveries = useDeliveries(id);
+  const resend = useMutation({
+    mutationFn: (deliveryId: string) =>
+      api(`/developer/webhooks/${id}/deliveries/${deliveryId}/resend`, { method: 'POST' }),
+    onError: (error: Error) => {
+      toast.error(errorMessage(error));
+    },
+    onSettled: () => refreshDeveloper(client),
+  });
   return (
     <div className="mt-4 border-t pt-3">
       {deliveries.isPending ? (
@@ -207,7 +216,7 @@ function Deliveries({ id }: { id: string }) {
       ) : (
         <ul className="divide-y text-xs" aria-label="Deliveries">
           {deliveries.data.map(({ id: key, event, status, attempts, error, createdAt }) => (
-            <li key={key} className="flex flex-wrap gap-x-4 gap-y-1 py-2">
+            <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <code>{event}</code>
               <span className={STATUS[status].style}>{STATUS[status].label}</span>
               {error && (
@@ -216,9 +225,21 @@ function Deliveries({ id }: { id: string }) {
                   {status === 'PENDING' && ` LiiV will try again (${attempts} of 5 done).`}
                 </span>
               )}
-              <span className="ml-auto text-muted tabular-nums">
-                {formatDateTime(createdAt, account.timezone)}
-              </span>
+              <div className="ml-auto flex items-center gap-3">
+                {enabled && status === 'FAILED' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    pending={resend.isPending && resend.variables === key}
+                    onClick={() => resend.mutate(key)}
+                  >
+                    Send again
+                  </Button>
+                )}
+                <span className="text-muted tabular-nums">
+                  {formatDateTime(createdAt, account.timezone)}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
