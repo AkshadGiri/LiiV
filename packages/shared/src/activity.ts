@@ -171,11 +171,15 @@ export const listActivitiesSchema = z
   });
 export type ListActivitiesQuery = z.infer<typeof listActivitiesSchema>;
 
+export const BOOK_STATUSES = ['PLANNED', 'READING', 'FINISHED'] as const;
+export const bookStatusSchema = z.enum(BOOK_STATUSES);
+export type BookStatus = z.infer<typeof bookStatusSchema>;
+
 export const bookSchema = z.object({
   id: z.string(),
   title: z.string(),
   author: z.string(),
-  status: z.enum(['PLANNED', 'READING', 'FINISHED']),
+  status: bookStatusSchema,
   totalPages: z.number().nullable(),
   pagesRead: z.number(),
   lastReadAt: z.string().nullable(),

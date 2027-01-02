@@ -6,6 +6,7 @@ import {
   type ApiKeyInfo,
   type ApiScope,
   type ApiUsage,
+  type BookProgress,
   type CategoryAnalytics,
   type NewApiKey,
   type Period,
@@ -265,6 +266,64 @@ describe('public API', () => {
       expect((await call('/fitness/summary', secret, query)).status).toBe(422);
     }
     expect((await call('/activities', secret, { pageSize: 101 })).status).toBe(422);
+  });
+
+  it('lists the owner books, filters by status, and respects permissions and privacy', async () => {
+    const [ada, eve] = [await signup(), await signup()];
+    await add(ada, {
+      type: 'READING_SESSION',
+      startedAt: '2026-03-02T20:00:00Z',
+      bookTitle: 'Dune',
+      author: 'Frank Herbert',
+      totalPages: 412,
+      pagesRead: 40,
+      finished: false,
+    });
+    await add(ada, {
+      type: 'READING_SESSION',
+      startedAt: '2026-03-03T20:00:00Z',
+      bookTitle: 'The Hobbit',
+      author: 'J. R. R. Tolkien',
+      totalPages: 310,
+      pagesRead: 310,
+      finished: true,
+    });
+    const adaKey = await createKey(ada, ['reading:read']);
+    const otherScopeKey = await createKey(ada, ['fitness:read']);
+    const eveKey = await createKey(eve, ['reading:read']);
+
+    const { userId } = await prisma.apiKey.findUniqueOrThrow({ where: { id: adaKey.id } });
+    await prisma.book.create({
+      data: { userId, title: 'Foundation', author: 'Isaac Asimov', status: 'PLANNED' },
+    });
+
+    const all = (await call('/reading/books', adaKey.secret)).body.data as BookProgress[];
+    expect(all.map(({ title, status }) => [title, status])).toEqual([
+      ['Dune', 'READING'],
+      ['The Hobbit', 'FINISHED'],
+      ['Foundation', 'PLANNED'],
+    ]);
+    expect(all[0]).toMatchObject({ author: 'Frank Herbert', pagesRead: 40, totalPages: 412 });
+
+    const planned = (await call('/reading/books', adaKey.secret, { status: 'PLANNED' })).body
+      .data as BookProgress[];
+    expect(planned.map(({ title }) => title)).toEqual(['Foundation']);
+
+    const reading = (await call('/reading/books', adaKey.secret, { status: 'READING' })).body
+      .data as BookProgress[];
+    expect(reading.map(({ title }) => title)).toEqual(['Dune']);
+
+    const finished = (await call('/reading/books', adaKey.secret, { status: 'FINISHED' })).body
+      .data as BookProgress[];
+    expect(finished.map(({ title }) => title)).toEqual(['The Hobbit']);
+
+    expect((await call('/reading/books', adaKey.secret, { status: 'INVALID' })).status).toBe(422);
+    expect((await call('/reading/books', eveKey.secret)).body.data).toEqual([]);
+    expect((await call('/reading/books', otherScopeKey.secret)).status).toBe(403);
+
+    await ada.patch('/api/account/privacy').send({ apiCategories: ['FITNESS'] });
+    expect((await call('/reading/books', adaKey.secret)).status).toBe(403);
+    expect((await call('/reading/books', (await createKey(ada)).secret)).status).toBe(403);
   });
 
   it('limits each key separately and says when to come back', async () => {

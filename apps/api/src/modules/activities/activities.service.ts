@@ -2,10 +2,11 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import {
   type ActivityItem,
   type BookProgress,
+  type BookStatus,
   type CreateActivityInput,
   type ListActivitiesQuery,
 } from '@liiv/shared';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { Page } from '../../common/response.interceptor';
 import { PrismaService } from '../../database/prisma.service';
 import { EventsService } from '../events/events.service';
@@ -80,7 +81,8 @@ export class ActivitiesService {
     await this.writer.remove(userId, { id });
   }
 
-  async books(userId: string): Promise<BookProgress[]> {
+  async books(userId: string, status?: BookStatus): Promise<BookProgress[]> {
+    const byStatus = status ? Prisma.sql`AND b.status = ${status}::"BookStatus"` : Prisma.empty;
     return this.prisma.$queryRaw<BookProgress[]>`
       SELECT b.id::text, b.title, b.author, b.status::text, b.total_pages AS "totalPages",
              coalesce(sum(r.pages_read), 0)::float8 AS "pagesRead",
@@ -89,7 +91,7 @@ export class ActivitiesService {
       FROM books b
       LEFT JOIN reading_sessions r ON r.book_id = b.id
       LEFT JOIN activities a ON a.id = r.activity_id
-      WHERE b.user_id = ${userId}::uuid
+      WHERE b.user_id = ${userId}::uuid ${byStatus}
       GROUP BY b.id
       ORDER BY (b.status = 'READING') DESC, max(a.occurred_at) DESC NULLS LAST, b.title
       LIMIT 100`;

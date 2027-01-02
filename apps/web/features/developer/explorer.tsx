@@ -223,6 +223,15 @@ function ParamFields({
           {...field('id')}
         />
       );
+    case 'bookStatus':
+      return (
+        <SelectField label="Status" {...field('status')}>
+          <option value="">All statuses</option>
+          <option value="PLANNED">Planned</option>
+          <option value="READING">Reading</option>
+          <option value="FINISHED">Finished</option>
+        </SelectField>
+      );
   }
 }
 

@@ -3,6 +3,7 @@ import {
   ACTIVITY_CATEGORIES,
   type ActivityCategory,
   activityCategorySchema,
+  bookStatusSchema,
   recordListFields,
 } from './activity';
 import { checkRange, granularitySchema } from './analytics';
@@ -132,6 +133,11 @@ export const recordListSchema = z
   });
 export type RecordListQuery = z.infer<typeof recordListSchema>;
 
+export const publicBooksSchema = z.object({
+  status: bookStatusSchema.optional(),
+});
+export type PublicBooksQuery = z.infer<typeof publicBooksSchema>;
+
 export const periodSchema = z.object({
   /** The day, or the Monday that starts the week. */
   start: z.string(),
@@ -144,7 +150,7 @@ export const periodSchema = z.object({
 });
 export type Period = z.infer<typeof periodSchema>;
 
-export type EndpointParam = 'range' | 'granularity' | 'paging' | 'filters' | 'id';
+export type EndpointParam = 'range' | 'granularity' | 'paging' | 'filters' | 'id' | 'bookStatus';
 export interface PublicEndpoint {
   /** Below `/api/v1`. */
   path: string;
@@ -223,6 +229,12 @@ export const PUBLIC_ENDPOINTS: PublicEndpoint[] = [
     summary: 'Reading sessions',
     scope: 'reading:read',
     params: ['range', 'paging'],
+  },
+  {
+    path: '/reading/books',
+    summary: 'Books with reading progress',
+    scope: 'reading:read',
+    params: ['bookStatus'],
   },
   {
     path: '/productivity/summary',
