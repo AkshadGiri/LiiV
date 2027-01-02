@@ -83,6 +83,22 @@ describe('SignupForm', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('announces invalid passwords even after toggling visibility', async () => {
+    const fetch = mockApi(201, {});
+    renderApp(<SignupForm />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Ada');
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
+    const password = screen.getByLabelText('Password');
+    await userEvent.type(password, 'short');
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText(`Use at least ${PASSWORD_MIN_LENGTH} characters`)).toBeVisible();
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription(`Use at least ${PASSWORD_MIN_LENGTH} characters`);
+    expect(password).toHaveValue('short');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('sends the browser timezone and opens the overview', async () => {
     const fetch = mockApi(201, { data: null, meta: { requestId: 'r' } });
     renderApp(<SignupForm />);
