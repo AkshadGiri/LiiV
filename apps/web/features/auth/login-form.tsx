@@ -5,7 +5,7 @@ import { type LoginInput, loginSchema } from '@liiv/shared';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/field';
+import { PasswordField, TextField } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { errorMessage } from '@/lib/api';
 import { linkStyles } from './auth-card';
@@ -32,9 +32,8 @@ export function LoginForm() {
         error={formState.errors.email?.message}
         {...register('email')}
       />
-      <TextField
+      <PasswordField
         label="Password"
-        type="password"
         autoComplete="current-password"
         error={formState.errors.password?.message}
         {...register('password')}
