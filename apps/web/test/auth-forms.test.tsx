@@ -38,12 +38,16 @@ describe('LoginForm', () => {
   });
 
   it('shows the API error and stays on the page', async () => {
-    mockApi(401, apiError('UNAUTHENTICATED', 'Incorrect email or password.'));
+    const fetch = mockApi(401, apiError('UNAUTHENTICATED', 'Incorrect email or password.'));
     renderApp(<LoginForm />);
     await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
     await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
     await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByText('Incorrect email or password.')).toBeVisible();
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toMatchObject({
+      password: 'wrong',
+    });
     expect(router.replace).not.toHaveBeenCalled();
   });
 
