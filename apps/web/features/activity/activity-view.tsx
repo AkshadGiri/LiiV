@@ -1,6 +1,13 @@
 'use client';
 
-import { ACTIVITY_CATEGORIES, activityCategorySchema } from '@liiv/shared';
+import {
+  ACTIVITY_CATEGORIES,
+  ACTIVITY_TYPES,
+  CATEGORY_BY_TYPE,
+  TYPE_LABELS,
+  activityCategorySchema,
+  activityTypeSchema,
+} from '@liiv/shared';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
@@ -18,6 +25,12 @@ export function ActivityView() {
   const { params, update } = useUrlState();
   const { range } = useDateRange();
   const category = activityCategorySchema.safeParse(params.get('category')).data;
+  const rawType = activityTypeSchema.safeParse(params.get('type')).data;
+  const type =
+    rawType && (!category || CATEGORY_BY_TYPE[rawType] === category) ? rawType : undefined;
+  const typeOptions = category
+    ? ACTIVITY_TYPES.filter((value) => CATEGORY_BY_TYPE[value] === category)
+    : ACTIVITY_TYPES;
   const search = params.get('search') ?? undefined;
   const oldestFirst = params.get('sort') === 'oldest';
 
@@ -43,13 +56,28 @@ export function ActivityView() {
         <Select
           aria-label="Category"
           value={category ?? ''}
-          onChange={(event) => update({ category: event.target.value, page: null })}
+          onChange={(event) =>
+            update({ category: event.target.value || null, type: null, page: null })
+          }
           className="w-auto"
         >
           <option value="">All categories</option>
           {ACTIVITY_CATEGORIES.map((value) => (
             <option key={value} value={value}>
               {CATEGORIES[value].label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Type"
+          value={type ?? ''}
+          onChange={(event) => update({ type: event.target.value || null, page: null })}
+          className="w-auto"
+        >
+          <option value="">All types</option>
+          {typeOptions.map((value) => (
+            <option key={value} value={value}>
+              {TYPE_LABELS[value]}
             </option>
           ))}
         </Select>
@@ -75,6 +103,7 @@ export function ActivityView() {
       <Panel title={search ? 'Search results' : 'Timeline'}>
         <ActivityTimeline
           category={category && [category]}
+          type={type && [type]}
           search={search}
           range={search ? undefined : range}
           sort={oldestFirst ? 'oldest' : 'newest'}

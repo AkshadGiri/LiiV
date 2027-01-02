@@ -3,6 +3,7 @@
 import {
   type ActivityCategory,
   type ActivityItem,
+  type ActivityType,
   type DateRange,
   localDate,
   type ListActivitiesQuery,
@@ -21,19 +22,27 @@ const PAGE_SIZE = 25;
 
 interface TimelineProps {
   category?: ActivityCategory[];
+  type?: ActivityType[];
   search?: string;
   range?: DateRange;
   sort?: ListActivitiesQuery['sort'];
 }
 
 /** Records grouped by local day, with paging kept in the URL. */
-export function ActivityTimeline({ category = [], search, range, sort = 'newest' }: TimelineProps) {
+export function ActivityTimeline({
+  category = [],
+  type = [],
+  search,
+  range,
+  sort = 'newest',
+}: TimelineProps) {
   const { data: account } = useAccount();
   const { params, update } = useUrlState();
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
 
   const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort });
   for (const item of category) query.append('category', item);
+  for (const item of type) query.append('type', item);
   if (search) query.set('search', search);
   if (range) {
     query.set('from', range.from);
