@@ -143,6 +143,32 @@ describe('ResetPasswordForm', () => {
     expect(password).toHaveValue('long enough password');
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it('validates and sends the original password and token after revealing it', async () => {
+    const fetch = mockApi(200, { data: null });
+    renderApp(<ResetPasswordForm />);
+    const password = screen.getByLabelText('New password');
+    await userEvent.type(password, 'short');
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByText(`Use at least ${PASSWORD_MIN_LENGTH} characters`)).toBeVisible();
+    expect(password).toBeInvalid();
+    expect(password).toHaveAccessibleDescription(`Use at least ${PASSWORD_MIN_LENGTH} characters`);
+    expect(fetch).not.toHaveBeenCalled();
+
+    await userEvent.clear(password);
+    await userEvent.type(password, 'new example password');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(
+      await screen.findByText('Password saved. You were signed out on all devices.'),
+    ).toBeVisible();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toEqual({
+      token,
+      password: 'new example password',
+    });
+  });
 });
 
 it('only shows known OAuth errors', () => {
