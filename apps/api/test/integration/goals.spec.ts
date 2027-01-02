@@ -25,12 +25,12 @@ async function signup(timezone = 'UTC') {
     .post('/api/auth/signup')
     .send({ displayName: 'Ada', email, password: PASSWORD, timezone });
   expect(res.status).toBe(201);
-  return browser;
+  return { browser, email };
 }
 
 describe('Weekly goals (integration)', () => {
   it('computes progress across timezone Monday-Sunday week bounds and updates immediately on entry mutations', async () => {
-    const browser = await signup('Pacific/Auckland');
+    const { browser } = await signup('Pacific/Auckland');
 
     const created = await browser
       .post('/api/goals')
@@ -49,7 +49,7 @@ describe('Weekly goals (integration)', () => {
     const nonAdditive = await browser
       .post('/api/goals')
       .send({ category: 'SLEEP', stat: 'avgSleepMinutes', target: 480 });
-    expect(nonAdditive.status).toBe(400);
+    expect(nonAdditive.status).toBe(422);
 
     // Log a reading session inside the current week.
     const nowIso = new Date().toISOString();
@@ -91,8 +91,8 @@ describe('Weekly goals (integration)', () => {
   });
 
   it('isolates goals across users, includes goals in JSON export, and cascades on account deletion', async () => {
-    const owner = await signup('America/New_York');
-    const stranger = await signup('Europe/Berlin');
+    const { browser: owner, email: ownerEmail } = await signup('America/New_York');
+    const { browser: stranger } = await signup('Europe/Berlin');
 
     const created = await owner
       .post('/api/goals')
@@ -111,7 +111,7 @@ describe('Weekly goals (integration)', () => {
     expect(strangerDelete.status).toBe(404);
 
     // JSON export includes goals without leaking userId.
-    const exported = await owner.get('/api/account/export.json');
+    const exported = await owner.get('/api/account/export?format=json');
     expect(exported.status).toBe(200);
     const payload = JSON.parse(exported.text) as { goals: Array<Record<string, unknown>> };
     expect(payload.goals).toHaveLength(1);
@@ -119,7 +119,9 @@ describe('Weekly goals (integration)', () => {
     expect(payload.goals[0]).not.toHaveProperty('userId');
 
     // Deleting the owner account cascades and removes the goals rows.
-    const deletedAccount = await owner.delete('/api/account');
+    const deletedAccount = await owner
+      .post('/api/account/delete')
+      .send({ email: ownerEmail, password: PASSWORD });
     expect(deletedAccount.status).toBe(200);
     const remaining = await prisma.goal.findMany({ where: { id: goalId } });
     expect(remaining).toHaveLength(0);
