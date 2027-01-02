@@ -26,6 +26,7 @@ import type { AuthContext } from '../auth/session.service';
 import { WebhooksService } from './webhooks.service';
 
 class WebhookParamDto extends createZodDto(z.object({ id: z.uuid() })) {}
+class DeliveryParamDto extends createZodDto(z.object({ id: z.uuid(), deliveryId: z.uuid() })) {}
 class CreateWebhookDto extends createZodDto(createWebhookSchema) {}
 class UpdateWebhookDto extends createZodDto(updateWebhookSchema) {}
 class WebhooksResponseDto extends createZodDto(envelope(z.array(webhookSchema))) {}
@@ -90,5 +91,17 @@ export class WebhooksController {
     @Param() { id }: WebhookParamDto,
   ): Promise<DeliveryInfo[]> {
     return this.webhooks.deliveries(userId, id);
+  }
+
+  @Post(':id/deliveries/:deliveryId/resend')
+  @HttpCode(202)
+  @RateLimit('webhook-resend', 10, 60)
+  @ApiOperation({ summary: 'Send a failed delivery again' })
+  @ApiAcceptedResponse({ type: DeliveryResponseDto })
+  resend(
+    @Auth() { userId }: AuthContext,
+    @Param() { id, deliveryId }: DeliveryParamDto,
+  ): Promise<DeliveryInfo> {
+    return this.webhooks.resend(userId, id, deliveryId);
   }
 }

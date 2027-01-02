@@ -68,8 +68,10 @@ The secret is shown once. If you lose it, delete the webhook and add it again.
 
 Any other status, a redirect or no answer counts as a failure. LiiV tries again after about 1 minute, 5 minutes,
 25 minutes and 2 hours, then gives up on that message. After 10 messages in a row were given up, it switches the
-webhook off and notifies you. **Show deliveries** lists the latest 20 with the reason of a failure. Deliveries
-are kept for 30 days.
+webhook off and notifies you. **Show deliveries** lists the latest 20 with the reason of a failure. On a failed
+delivery, **Send again** creates a new delivery with the same event and `data`, keeps the failed row in the log,
+and gives the repeated message a new `id`. Messages whose category your privacy settings now hide are not sent
+again. Deliveries are kept for 30 days.
 
 ## Try it on your own computer
 

@@ -1,11 +1,12 @@
-import type { ApiKeyInfo, ApiUsage, NewApiKey } from '@liiv/shared';
+import type { ApiKeyInfo, ApiUsage, DeliveryInfo, NewApiKey, WebhookInfo } from '@liiv/shared';
 import { PUBLIC_ENDPOINTS } from '@liiv/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Toaster } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { DeveloperContent } from '@/features/developer/developer-content';
 import { EXAMPLES, requestPath } from '@/features/developer/examples';
-import { renderApp } from './helpers';
+import { apiError, renderApp } from './helpers';
 import { url } from './setup';
 
 const SECRET = 'liiv_secret-shown-once';
@@ -193,5 +194,133 @@ describe('usage', () => {
     const recent = within(screen.getByRole('region', { name: 'Recent requests' }));
     expect(recent.getByText('403')).toBeVisible();
     expect(recent.getByText('req-1')).toBeVisible();
+  });
+});
+
+describe('webhooks', () => {
+  const webhook: WebhookInfo = {
+    id: 'w1',
+    url: 'https://example.com/hook',
+    events: ['activity.created'],
+    enabled: true,
+    createdAt: '2026-03-01T10:00:00.000Z',
+  };
+  const failedDelivery: DeliveryInfo = {
+    id: 'd-failed',
+    event: 'activity.created',
+    status: 'FAILED',
+    attempts: 5,
+    responseStatus: 500,
+    error: 'The address answered with status 500.',
+    createdAt: '2026-03-01T09:00:00.000Z',
+  };
+  const deliveries: DeliveryInfo[] = [
+    failedDelivery,
+    {
+      id: 'd-ok',
+      event: 'sync.completed',
+      status: 'SUCCEEDED',
+      attempts: 1,
+      responseStatus: 200,
+      error: null,
+      createdAt: '2026-03-01T08:00:00.000Z',
+    },
+    {
+      id: 'd-pending',
+      event: 'ping',
+      status: 'PENDING',
+      attempts: 1,
+      responseStatus: 500,
+      error: 'The address answered with status 500.',
+      createdAt: '2026-03-01T07:00:00.000Z',
+    },
+  ];
+
+  it('shows Send again only on failed deliveries, resends, and keeps the old row', async () => {
+    url.search = 'tab=webhooks';
+    let list = [...deliveries];
+    const sent: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((input, init = {}) => {
+        const path = input as string;
+        const method = init.method ?? 'GET';
+        if (method === 'POST') {
+          sent.push(`${method} ${path}`);
+          const resent: DeliveryInfo = {
+            ...failedDelivery,
+            id: 'd-new',
+            status: 'PENDING',
+            attempts: 0,
+            responseStatus: null,
+            error: null,
+            createdAt: '2026-03-01T10:05:00.000Z',
+          };
+          list = [resent, ...list];
+          return Promise.resolve(
+            new Response(JSON.stringify({ data: resent, meta: { requestId: 'r' } }), {
+              status: 202,
+            }),
+          );
+        }
+        const data = path === '/api/developer/webhooks' ? [webhook] : list;
+        return Promise.resolve(
+          new Response(JSON.stringify({ data, meta: { requestId: 'r' } }), { status: 200 }),
+        );
+      }),
+    );
+    renderApp(<DeveloperContent />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show deliveries' }));
+    const log = await screen.findByRole('list', { name: 'Deliveries' });
+    const buttons = within(log).getAllByRole('button', { name: 'Send again' });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.closest('li')).toHaveTextContent('Failed');
+
+    await userEvent.click(buttons[0]!);
+    await waitFor(() => {
+      expect(sent).toEqual(['POST /api/developer/webhooks/w1/deliveries/d-failed/resend']);
+    });
+    const rows = await within(log).findAllByRole('listitem');
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('activity.created');
+    expect(rows[0]).toHaveTextContent('Waiting');
+    expect(rows[1]).toHaveTextContent('activity.created');
+    expect(rows[1]).toHaveTextContent('Failed');
+  });
+
+  it('shows an error message when resending a delivery is refused', async () => {
+    url.search = 'tab=webhooks';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((input, init = {}) => {
+        const path = input as string;
+        const method = init.method ?? 'GET';
+        if (method === 'POST') {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify(
+                apiError('FORBIDDEN', 'Your privacy settings hide this category from programs.'),
+              ),
+              { status: 403 },
+            ),
+          );
+        }
+        const data = path === '/api/developer/webhooks' ? [webhook] : [failedDelivery];
+        return Promise.resolve(
+          new Response(JSON.stringify({ data, meta: { requestId: 'r' } }), { status: 200 }),
+        );
+      }),
+    );
+    renderApp(
+      <>
+        <DeveloperContent />
+        <Toaster />
+      </>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Show deliveries' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Send again' }));
+    expect(
+      await screen.findByText('Your privacy settings hide this category from programs.'),
+    ).toBeVisible();
   });
 });
