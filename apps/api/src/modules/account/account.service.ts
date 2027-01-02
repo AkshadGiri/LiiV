@@ -137,4 +137,15 @@ export class AccountService {
     }
     await this.audit.record(userId, 'auth.session_revoked');
   }
+
+  /** Keeps this session and signs out every other active one. */
+  async revokeOtherSessions({ userId, sessionId }: AuthContext): Promise<number> {
+    const count = await this.sessions.revoke({
+      userId,
+      id: { not: sessionId },
+      expiresAt: { gt: new Date() },
+    });
+    await this.audit.record(userId, 'auth.session_revoked', { count });
+    return count;
+  }
 }
