@@ -50,6 +50,12 @@ function MobileNav() {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:outline-none focus:ring-2"
+      >
+        Skip to content
+      </a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-surface md:flex">
         {/* As tall as the header, so both lines meet. */}
         <div className="flex h-15 shrink-0 items-center border-b px-5">
@@ -75,7 +81,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <DemoBanner />
-        <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8 md:px-8">{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-5xl px-4 py-6 sm:py-8 md:px-8"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
