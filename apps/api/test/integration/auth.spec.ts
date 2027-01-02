@@ -237,4 +237,34 @@ describe('account', () => {
     expect((await alice.browser.delete(`/api/account/sessions/${id}`)).status).toBe(200);
     expect((await alice.browser.get('/api/account')).status).toBe(401);
   });
+
+  it('signs out every other session without touching the current or another user', async () => {
+    const alice = await signup();
+    const firstOther = context.browser();
+    const secondOther = context.browser();
+    for (const other of [firstOther, secondOther]) {
+      const login = await other
+        .post('/api/auth/login')
+        .send({ email: alice.email, password: PASSWORD });
+      expect(login.status).toBe(200);
+    }
+    const bob = await signup();
+
+    const res = await alice.browser.delete('/api/account/sessions');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ revoked: 2 });
+
+    expect((await alice.browser.get('/api/account')).status).toBe(200);
+    expect((await firstOther.get('/api/account')).status).toBe(401);
+    expect((await secondOther.get('/api/account')).status).toBe(401);
+    expect((await bob.browser.get('/api/account')).status).toBe(200);
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: alice.email } });
+    const logs = await prisma.auditLog.findMany({
+      where: { userId: user.id, action: 'auth.session_revoked' },
+    });
+    expect(logs).toHaveLength(1);
+    expect(logs[0]?.metadata).toMatchObject({ count: 2 });
+    expect((await alice.browser.delete('/api/account/sessions')).body.data).toEqual({ revoked: 0 });
+  });
 });

@@ -46,6 +46,9 @@ class PrivacyResponseDto extends createZodDto(envelope(privacySchema)) {}
 class SessionParamDto extends createZodDto(z.object({ id: z.uuid() })) {}
 class AccountResponseDto extends createZodDto(envelope(accountSchema)) {}
 class SessionsResponseDto extends createZodDto(envelope(z.array(sessionSchema))) {}
+class RevokedSessionsResponseDto extends createZodDto(
+  envelope(z.object({ revoked: z.number() })),
+) {}
 
 @ApiTags('Account')
 @ApiCookieAuth()
@@ -140,6 +143,13 @@ export class AccountController {
   @ApiOkResponse({ type: SessionsResponseDto })
   listSessions(@Auth() auth: AuthContext): Promise<SessionInfo[]> {
     return this.sessions.list(auth);
+  }
+
+  @Delete('sessions')
+  @ApiOperation({ summary: 'Revoke every active session except the current one' })
+  @ApiOkResponse({ type: RevokedSessionsResponseDto })
+  async revokeOtherSessions(@Auth() auth: AuthContext): Promise<{ revoked: number }> {
+    return { revoked: await this.accounts.revokeOtherSessions(auth) };
   }
 
   @Delete('sessions/:id')

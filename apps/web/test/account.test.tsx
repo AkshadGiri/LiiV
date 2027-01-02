@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { PasswordSettings } from '@/features/settings/password-settings';
 import { SessionList } from '@/features/settings/session-list';
 import { describeUserAgent } from '@/lib/format';
@@ -34,6 +35,50 @@ describe('SessionList', () => {
     mockApi(500, apiError('INTERNAL_ERROR', 'Something went wrong on our side.'));
     renderApp(<SessionList />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  it('shows the bulk sign-out only when another device is listed', async () => {
+    mockApi(200, {
+      data: [{ ...session, id: 'a', userAgent: null, current: true }],
+      meta: { requestId: 'r' },
+    });
+    renderApp(<SessionList />);
+    expect(await screen.findByText('This device')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sign out all other devices' })).toBeNull();
+  });
+
+  it('asks before signing out all other devices', async () => {
+    const current = { ...session, id: 'a', userAgent: null, current: true };
+    const other = { ...session, id: 'b', userAgent: null, current: false };
+    const requests: string[] = [];
+    let signedOut = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((input, init = {}) => {
+        const path = input as string;
+        const method = init.method ?? 'GET';
+        requests.push(`${method} ${path}`);
+        const data =
+          method === 'DELETE' ? { revoked: 1 } : signedOut ? [current] : [current, other];
+        if (method === 'DELETE') signedOut = true;
+        return Promise.resolve(
+          new Response(JSON.stringify({ data, meta: { requestId: 'r' } }), { status: 200 }),
+        );
+      }),
+    );
+    renderApp(<SessionList />);
+    expect(await screen.findByText('This device')).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out all other devices' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(requests).toEqual(['GET /api/account/sessions']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out all other devices' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out other devices' }));
+    await waitFor(() => expect(requests).toContain('DELETE /api/account/sessions'));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Sign out all other devices' })).toBeNull(),
+    );
   });
 });
 
