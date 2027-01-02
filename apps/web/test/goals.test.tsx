@@ -83,7 +83,7 @@ describe('GoalsSection', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await userEvent.selectOptions(screen.getByLabelText('Category'), 'FITNESS');
-    await userEvent.type(screen.getByLabelText('Weekly target'), '150');
+    await userEvent.type(screen.getByLabelText('Weekly target (minutes)'), '150');
     await userEvent.click(screen.getByRole('button', { name: 'Save goal' }));
 
     await waitFor(() =>
@@ -91,7 +91,7 @@ describe('GoalsSection', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Edit goal for Pages read' }));
-    const editInput = screen.getByLabelText('New target');
+    const editInput = screen.getByLabelText('New target (pages)');
     await userEvent.clear(editInput);
     await userEvent.type(editInput, '120');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

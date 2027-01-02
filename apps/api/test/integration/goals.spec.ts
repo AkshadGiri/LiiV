@@ -51,14 +51,13 @@ describe('Weekly goals (integration)', () => {
       .send({ category: 'SLEEP', stat: 'avgSleepMinutes', target: 480 });
     expect(nonAdditive.status).toBe(422);
 
-    // Log a reading session inside the current week.
-    const nowIso = new Date().toISOString();
+    // Log a reading session inside the current week without a future end time.
+    const startedIso = new Date(Date.now() - 60_000).toISOString();
     const added = await browser.post('/api/activities').send({
       type: 'READING_SESSION',
       bookTitle: 'Deep Work',
       author: 'Cal Newport',
-      startedAt: nowIso,
-      durationMinutes: 45,
+      startedAt: startedIso,
       pagesRead: 42,
     });
     expect(added.status).toBe(201);

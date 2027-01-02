@@ -25,6 +25,23 @@ import { CATEGORIES } from '@/lib/categories';
 
 const GOALS_KEY = ['goals'] as const;
 
+const STAT_UNITS: Record<GoalStatKey, string> = {
+  commits: 'commits',
+  pullRequests: 'pull requests',
+  linesChanged: 'lines',
+  activeMinutes: 'minutes',
+  workouts: 'workouts',
+  distanceMeters: 'metres',
+  calories: 'calories',
+  pagesRead: 'pages',
+  readingMinutes: 'minutes',
+  readingSessions: 'sessions',
+  focusMinutes: 'minutes',
+  tasksCompleted: 'tasks',
+  meetingMinutes: 'minutes',
+  learningMinutes: 'minutes',
+};
+
 export function GoalsSection() {
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -193,7 +210,7 @@ function AddGoalForm({
           ))}
         </SelectField>
         <TextField
-          label="Weekly target"
+          label={`Weekly target (${STAT_UNITS[stat]})`}
           type="number"
           min={1}
           max={1_000_000}
@@ -332,7 +349,7 @@ function GoalCard({
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-0 flex-1">
               <TextField
-                label="New target"
+                label={`New target (${STAT_UNITS[goal.stat]})`}
                 type="number"
                 min={1}
                 max={1_000_000}
