@@ -1,9 +1,10 @@
 import { PASSWORD_MIN_LENGTH } from '@liiv/shared';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoginForm } from '@/features/auth/login-form';
 import { oauthErrorMessage } from '@/features/auth/oauth-errors';
+import { ResetPasswordForm } from '@/features/auth/reset-password-form';
 import { SignupForm } from '@/features/auth/signup-form';
 import { apiError, mockApi, renderApp } from './helpers';
 import { router } from './setup';
@@ -111,6 +112,36 @@ describe('SignupForm', () => {
       email: 'ada@example.test',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
+  });
+});
+
+describe('ResetPasswordForm', () => {
+  const token = 'test-reset-token-not-a-secret';
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', `#${token}`);
+  });
+
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  });
+
+  it('toggles the new password without sending a reset request', async () => {
+    const fetch = mockApi(200, {});
+    renderApp(<ResetPasswordForm />);
+    const password = screen.getByLabelText('New password');
+    await userEvent.type(password, 'long enough password');
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('autocomplete', 'new-password');
+    expect(password).toHaveAccessibleDescription(`At least ${PASSWORD_MIN_LENGTH} characters`);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('long enough password');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('long enough password');
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
