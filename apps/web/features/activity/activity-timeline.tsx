@@ -56,7 +56,18 @@ export function ActivityTimeline({ category = [], search, range, sort = 'newest'
   }
   const { items, pagination } = activities.data;
   const pages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
-  if (pagination.total === 0) return <p className="text-muted">No matching records.</p>;
+  if (pagination.total === 0) {
+    return (
+      <div className="text-muted">
+        <p>No matching records.</p>
+        {search ? (
+          <p className="text-sm">Try another search word.</p>
+        ) : !category.length ? (
+          <p className="text-sm">Try a longer period.</p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={activities.isPlaceholderData ? 'opacity-60' : undefined}>
