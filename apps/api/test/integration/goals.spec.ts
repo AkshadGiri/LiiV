@@ -55,10 +55,11 @@ describe('Weekly goals (integration)', () => {
     const nowIso = new Date().toISOString();
     const added = await browser.post('/api/activities').send({
       type: 'READING_SESSION',
-      title: 'Deep Work',
-      occurredAt: nowIso,
+      bookTitle: 'Deep Work',
+      author: 'Cal Newport',
+      startedAt: nowIso,
       durationMinutes: 45,
-      details: { bookTitle: 'Deep Work', author: 'Cal Newport', pagesRead: 42 },
+      pagesRead: 42,
     });
     expect(added.status).toBe(201);
 
@@ -68,13 +69,15 @@ describe('Weekly goals (integration)', () => {
 
     // An entry dated two weeks ago must fall outside the current week.
     const twoWeeksAgo = new Date(Date.now() - 14 * 86_400_000).toISOString();
-    await browser.post('/api/activities').send({
+    const oldAdded = await browser.post('/api/activities').send({
       type: 'READING_SESSION',
-      title: 'Old Session',
-      occurredAt: twoWeeksAgo,
+      bookTitle: 'Old Book',
+      author: 'Author',
+      startedAt: twoWeeksAgo,
       durationMinutes: 30,
-      details: { bookTitle: 'Old Book', author: 'Author', pagesRead: 99 },
+      pagesRead: 99,
     });
+    expect(oldAdded.status).toBe(201);
     const listAfterOld = await browser.get('/api/goals');
     expect(listAfterOld.body.data[0].current).toBe(42);
 
