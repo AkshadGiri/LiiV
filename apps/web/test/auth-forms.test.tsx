@@ -8,6 +8,26 @@ import { apiError, mockApi, renderApp } from './helpers';
 import { router } from './setup';
 
 describe('LoginForm', () => {
+  it('shows and hides the same password without submitting', async () => {
+    const fetch = mockApi(200, {});
+    renderApp(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.test');
+    const password = screen.getByLabelText('Password');
+    await userEvent.type(password, 'test password');
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('autocomplete', 'current-password');
+
+    const show = screen.getByRole('button', { name: 'Show password' });
+    expect(show).toHaveAttribute('type', 'button');
+    await userEvent.click(show);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('test password');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue('test password');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('validates before calling the API', async () => {
     const fetch = mockApi(200, {});
     renderApp(<LoginForm />);
