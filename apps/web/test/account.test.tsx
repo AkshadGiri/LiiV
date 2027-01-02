@@ -40,5 +40,30 @@ describe('SessionList', () => {
 it('labels browsers', () => {
   const edge = 'Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537 Edg/140';
   expect(describeUserAgent(edge)).toBe('Edge on Windows');
+  expect(
+    describeUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1',
+    ),
+  ).toBe('Chrome on iOS');
+  expect(
+    describeUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 FxiOS/121.0 Mobile/15E148 Safari/605.1.15',
+    ),
+  ).toBe('Firefox on iOS');
+  expect(
+    describeUserAgent(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 EdgA/120.0',
+    ),
+  ).toBe('Edge on Android');
+  expect(
+    describeUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 EdgiOS/120.0 Mobile/15E148 Safari/605.1.15',
+    ),
+  ).toBe('Edge on iOS');
+  expect(
+    describeUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1',
+    ),
+  ).toBe('Safari on iOS');
   expect(describeUserAgent('curl/8')).toBe('Unknown device');
 });
