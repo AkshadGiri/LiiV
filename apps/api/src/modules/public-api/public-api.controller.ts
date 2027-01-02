@@ -3,6 +3,8 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   type ActivityItem,
   activitySchema,
+  type BookProgress,
+  bookSchema,
   type CategoryAnalytics,
   categoryAnalyticsSchema,
   type Insights,
@@ -10,6 +12,7 @@ import {
   listActivitiesSchema,
   type Period,
   periodSchema,
+  publicBooksSchema,
   type PublicProfile,
   publicProfileSchema,
   publicRangeSchema,
@@ -28,10 +31,12 @@ class V1ActivitiesQueryDto extends createZodDto(listActivitiesSchema) {}
 class V1RecordsQueryDto extends createZodDto(recordListSchema) {}
 class V1RangeQueryDto extends createZodDto(publicRangeSchema) {}
 class V1SummaryQueryDto extends createZodDto(publicSummarySchema) {}
+class V1BooksQueryDto extends createZodDto(publicBooksSchema) {}
 class V1IdParamDto extends createZodDto(z.object({ id: z.uuid() })) {}
 class V1ProfileDto extends createZodDto(envelope(publicProfileSchema)) {}
 class V1ActivityDto extends createZodDto(envelope(activitySchema)) {}
 class V1ActivityPageDto extends createZodDto(pageEnvelope(activitySchema)) {}
+class V1BooksDto extends createZodDto(envelope(z.array(bookSchema))) {}
 class V1PeriodsDto extends createZodDto(envelope(z.array(periodSchema))) {}
 class V1InsightsDto extends createZodDto(envelope(insightsSchema)) {}
 class V1SummaryDto extends createZodDto(envelope(categoryAnalyticsSchema)) {}
@@ -135,6 +140,13 @@ export class PublicApiController {
   @ApiOkResponse({ type: V1ActivityPageDto })
   sessions(@ApiKey() key: ApiKeyContext, @Query() query: V1RecordsQueryDto): Records {
     return this.api.listType(key, 'READING_SESSION', query);
+  }
+
+  @Get('reading/books')
+  @Endpoint('Books with reading progress', 'reading:read')
+  @ApiOkResponse({ type: V1BooksDto })
+  books(@ApiKey() key: ApiKeyContext, @Query() query: V1BooksQueryDto): Promise<BookProgress[]> {
+    return this.api.books(key, query);
   }
 
   @Get('productivity/summary')

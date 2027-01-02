@@ -4,12 +4,14 @@ import {
   type ActivityItem,
   type ActivityType,
   addDays,
+  type BookProgress,
   type CategoryAnalytics,
   type DateRange,
   type Insights,
   type ListActivitiesQuery,
   localDate,
   type Period,
+  type PublicBooksQuery,
   type PublicProfile,
   type PublicRangeQuery,
   type PublicSummaryQuery,
@@ -61,6 +63,10 @@ export class PublicApiService {
     query: RecordListQuery,
   ): Promise<Page<ActivityItem>> {
     return this.activities.list(userId, { ...query, type: [type] });
+  }
+
+  books({ userId }: ApiKeyContext, query: PublicBooksQuery): Promise<BookProgress[]> {
+    return this.activities.books(userId, query.status);
   }
 
   async get({ userId, scopes }: ApiKeyContext, id: string): Promise<ActivityItem> {

@@ -45,7 +45,7 @@ minute.
 | **Dashboards**   | Totals, comparisons, trends and streaks per category, a calendar of the last 52 weeks, and your own dashboards from widgets               |
 | **Timeline**     | Every record, with search, filters and sorting                                                                                            |
 | **Insights**     | Changes, weekday patterns and links between habits, answers to questions in plain English, and a report every Monday                      |
-| **Public API**   | 15 read-only endpoints, keys with permissions and expiry dates, an explorer and usage                                                     |
+| **Public API**   | 16 read-only endpoints, keys with permissions and expiry dates, an explorer and usage                                                     |
 | **Webhooks**     | Signed messages about imports, syncs, reports and entries, with retries and a delivery log                                                |
 | **Your data**    | Export as JSON or CSV, privacy controls per category, and account deletion that takes effect at once                                      |
 

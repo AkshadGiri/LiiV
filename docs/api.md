@@ -77,11 +77,15 @@ All endpoints use `GET`.
 | `/sleep/history`        | `sleep:read`        | dates, paging                               |
 | `/reading/summary`      | `reading:read`      | dates, `granularity`                        |
 | `/reading/sessions`     | `reading:read`      | dates, paging                               |
+| `/reading/books`        | `reading:read`      | `status`                                    |
 | `/productivity/summary` | `productivity:read` | dates, `granularity`                        |
 | `/insights`             | any category        | dates                                       |
 
 `/insights` returns [findings](insights.md) and their sources, only from the categories the key can read. A link
 between two categories needs both. It never uses a language model.
+
+`/reading/books` returns your books with their reading progress. `status` is optional and can be `PLANNED`,
+`READING` or `FINISHED`.
 
 ### Dates
 
