@@ -21,6 +21,7 @@ import { DashboardsModule } from './modules/dashboards/dashboards.module';
 import { DeveloperModule } from './modules/developer/developer.module';
 import { DemoModule } from './modules/demo/demo.module';
 import { EventsModule } from './modules/events/events.module';
+import { GoalsModule } from './modules/goals/goals.module';
 import { HealthModule } from './modules/health/health.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { InsightsModule } from './modules/insights/insights.module';
@@ -65,6 +66,7 @@ export class AppModule {
         ImportsModule,
         InsightsModule,
         DashboardsModule,
+        GoalsModule,
         DeveloperModule,
         PublicApiModule,
         MaintenanceModule,

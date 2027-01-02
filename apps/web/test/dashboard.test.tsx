@@ -12,6 +12,7 @@ import { url } from './setup';
 const range = { from: '2026-03-01', to: '2026-03-02' };
 const meta = { requestId: 'r', pagination: { page: 1, pageSize: 25, total: 0 } };
 const noActivities = { data: [], meta };
+const noGoals = { data: [], meta };
 const noIntegrations = { data: [], meta };
 
 const overview: Overview = {
@@ -43,6 +44,7 @@ describe('OverviewContent', () => {
     mockRoutes({
       '/analytics/overview': { data: overview, meta },
       '/activities': noActivities,
+      '/goals': noGoals,
       '/integrations': noIntegrations,
     });
     renderApp(<OverviewContent />);
@@ -58,6 +60,7 @@ describe('OverviewContent', () => {
     mockRoutes({
       '/analytics/overview': { data: empty, meta },
       '/activities': noActivities,
+      '/goals': noGoals,
       '/integrations': noIntegrations,
     });
     renderApp(<OverviewContent />);
@@ -67,9 +70,9 @@ describe('OverviewContent', () => {
   it('offers a retry when loading fails', async () => {
     mockApi(500, apiError('INTERNAL_ERROR', 'Something went wrong on our side.'));
     renderApp(<OverviewContent />);
-    // The charts, the recent list and the sources load, and fail, independently.
+    // The charts, goals, the recent list and the sources load, and fail, independently.
     await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(3),
+      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(4),
     );
   });
 
@@ -77,6 +80,7 @@ describe('OverviewContent', () => {
     mockRoutes({
       '/analytics/overview': { data: overview, meta },
       '/activities': noActivities,
+      '/goals': noGoals,
       '/integrations': noIntegrations,
     });
     const { unmount } = renderApp(<OverviewContent />);
@@ -90,6 +94,7 @@ describe('OverviewContent', () => {
     const fetch = mockRoutes({
       '/analytics/overview': { data: overview, meta },
       '/activities': noActivities,
+      '/goals': noGoals,
       '/integrations': noIntegrations,
     });
     const requested = () => fetch.mock.calls.map(([input]) => input as string);
